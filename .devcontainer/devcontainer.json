@@ -1,0 +1,52 @@
+
+{
+    "name": "Cockpit Notifications - Official Cockpit Tasks",
+
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": "."
+    },
+
+    "containerUser": "root",
+    "remoteUser": "vscode",
+    "updateRemoteUserUID": false,
+
+    "overrideCommand": true,
+    "privileged": false,
+
+    "forwardPorts": [
+        9090
+    ],
+
+    "portsAttributes": {
+        "9090": {
+            "label": "Cockpit",
+            "onAutoForward": "notify"
+        }
+    },
+
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "GitHub.copilot",
+                "GitHub.vscode-pull-request-github",
+                "dbaeumer.vscode-eslint",
+                "ms-python.python",
+                "ms-python.vscode-pylance",
+                "charliermarsh.ruff",
+                "redhat.vscode-yaml",
+                "redhat.vscode-xml",
+                "EditorConfig.EditorConfig"
+            ],
+
+            "settings": {
+                "files.insertFinalNewline": true,
+                "files.trimTrailingWhitespace": true,
+                "terminal.integrated.defaultProfile.linux": "bash",
+                "python.defaultInterpreterPath": "/usr/bin/python3"
+            }
+        }
+    },
+
+    "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder}"
+}

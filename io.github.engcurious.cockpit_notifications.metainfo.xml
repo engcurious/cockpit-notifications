@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="addon">
+  <id>io.github.engcurious.cockpit_notifications</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Cockpit Notifications</name>
+  <summary>Cockpit module for Linux notifications</summary>
+  <description>
+    <p>The current demonstration displays the host name and updates it when it changes.</p>
+  </description>
+  <extends>org.cockpit_project.cockpit</extends>
+  <launchable type="cockpit-manifest">notifications</launchable>
+  <url type="homepage">https://github.com/engcurious/cockpit-notifications</url>
+  <url type="bugtracker">https://github.com/engcurious/cockpit-notifications/issues</url>
+  <developer id="io.github.engcurious">
+    <name>Cockpit Notifications contributors</name>
+  </developer>
+</component>

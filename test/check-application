@@ -16,9 +16,9 @@ class TestApplication(testlib.MachineCase):
         b = self.browser
         m = self.machine
 
-        self.login_and_go("/starter-kit")
+        self.login_and_go("/notifications")
         # verify expected heading
-        b.wait_text(".pf-v6-c-card__title", "Starter Kit")
+        b.wait_text(".pf-v6-c-card__title", "Cockpit Notifications")
 
         # verify expected host name
         hostname = m.execute("cat /etc/hostname").strip()
@@ -29,8 +29,9 @@ class TestApplication(testlib.MachineCase):
         # verify new hostname name
         b.wait_in_text(".pf-v6-c-alert__title", "Running on new-" + hostname)
 
-        # change language to German
         b.switch_to_top()
+        b.wait_text("#host-apps a[href='/notifications']", "Notifications")
+        # change language to German
         # the menu and dialog changed several times
         b.click("#toggle-menu")
         b.click("button.display-language-menu")
@@ -39,13 +40,14 @@ class TestApplication(testlib.MachineCase):
         b.click("#display-language-modal button.pf-m-primary")
         b.wait_visible("#content")
         # menu label (from manifest) should be translated
-        b.wait_text("#host-apps a[href='/starter-kit']", "Bausatz")
+        b.wait_text("#host-apps a[href='/notifications']", "Benachrichtigungen")
         # window title should be translated; this is not considered as "visible"
-        self.assertIn("Bausatz", b.call_js_func("ph_text", "head title"))
+        self.assertIn("Benachrichtigungen", b.call_js_func("ph_text", "head title"))
 
-        b.go("/starter-kit")
-        b.enter_page("/starter-kit")
-        # page label (from js) should be translated
+        b.go("/notifications")
+        b.enter_page("/notifications")
+        b.wait_text(".pf-v6-c-card__title", "Cockpit-Benachrichtigungen")
+        self.assertEqual(b.call_js_func("ph_text", "head title"), "Cockpit-Benachrichtigungen")
         b.wait_in_text(".pf-v6-c-alert__title", "Läuft auf")
 
 

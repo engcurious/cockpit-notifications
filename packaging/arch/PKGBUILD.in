@@ -1,9 +1,9 @@
-pkgname=cockpit-starter-kit
+pkgname=cockpit-notifications
 pkgver=VERSION
 pkgrel=1
-pkgdesc='Cockpit Starter Kit Example Module'
+pkgdesc='Cockpit module for Linux notifications'
 arch=('x86_64')
-url='https://github.com/cockpit-project/starter-kit'
+url='https://github.com/engcurious/cockpit-notifications'
 license=(LGPL)
 source=("SOURCE" "NODE_CACHE")
 sha256sums=('SKIP' 'SKIP')

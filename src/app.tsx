@@ -25,7 +25,7 @@ export const Application = () => {
     return (
         <Page className='pf-m-no-sidebar'>
             <Card>
-                <CardTitle>Starter Kit</CardTitle>
+                <CardTitle>{_("Cockpit Notifications")}</CardTitle>
                 <CardBody>
                     <Alert
                     variant="info"

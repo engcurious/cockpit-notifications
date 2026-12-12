@@ -1,9 +1,9 @@
 {
-  "name": "starter-kit",
-  "description": "Scaffolding for a cockpit module",
+  "name": "notifications",
+  "description": "Cockpit module for Linux notifications",
   "type": "module",
   "main": "index.js",
-  "repository": "git@github.com:cockpit/starter-kit.git",
+  "repository": "https://github.com/engcurious/cockpit-notifications.git",
   "author": "",
   "license": "LGPL-2.1",
   "engines": {

@@ -23,13 +23,20 @@
 - Investigate Packit integration.
 
 ## Testing
+- **Verified manually on Fedora 45:** Cockpit Notifications opened the native installation
+  dialog, resolved dependencies automatically (including `libdb`), and showed installation
+  progress. It installed `postfix-3.11.7-1.fc45.x86_64` and created the default Postfix
+  configuration files. The Email configuration dialog reopened automatically and showed
+  the refreshed **Installed** status. **Configure** remained disabled, and the Postfix
+  service remained inactive and disabled.
 - Run the full Cockpit integration test suite.
 - Run the updated Postfix browser tests in a Cockpit test environment with `aiohttp`.
   The dialog flow, permission changes, cancellation, failure, success, focus, and
   residual detection were exercised in running Cockpit using simulated responses.
-- Verify actual Postfix installation, transaction errors, and cancellation where supported
-  on disposable Fedora, RHEL, Debian, and Ubuntu systems, covering both shared backends
-  and real limited-access sessions. No package was installed or removed on the development host.
+- Verify actual Postfix installation on RHEL, Debian, Ubuntu, and additional Fedora versions.
+  Complete coverage of both shared package-manager backends.
+- Verify cancellation where supported, transaction errors, and restricted behavior in real
+  limited-access sessions on disposable systems.
 - Verify Postfix detection on a host where Postfix is already installed and against
   the PackageKit backend on Debian or Ubuntu.
 - Verify residual Postfix detection with real empty, non-empty, and inaccessible files in

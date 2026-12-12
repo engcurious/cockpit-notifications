@@ -14,31 +14,31 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1\n"
 
-#: src/app.tsx:28 src/index.html:20
+#: src/index.html:20
 #: io.github.engcurious.cockpit_notifications.metainfo.xml:5
 msgid "Cockpit Notifications"
 msgstr "Cockpit-Benachrichtigungen"
-
-#: src/app.tsx:32
-msgid "Running on $0"
-msgstr "Läuft auf $0"
 
 #: io.github.engcurious.cockpit_notifications.metainfo.xml:6
 msgid "Cockpit module for Linux notifications"
 msgstr "Cockpit-Modul für Linux-Benachrichtigungen"
 
 #: io.github.engcurious.cockpit_notifications.metainfo.xml:8
-msgid "The current demonstration displays the host name and updates it when it changes."
-msgstr "Die aktuelle Demo zeigt den Rechnernamen an und aktualisiert die Anzeige, wenn er sich ändert."
+msgid "The initial interface has sections for notification methods and sources. Notification management is not yet available."
+msgstr "Die Benutzeroberfläche bietet zunächst Bereiche für Benachrichtigungsmethoden und -quellen. Die Verwaltung von Benachrichtigungen ist noch nicht verfügbar."
 
 #: io.github.engcurious.cockpit_notifications.metainfo.xml:15
 msgid "Cockpit Notifications contributors"
 msgstr "Mitwirkende an Cockpit-Benachrichtigungen"
 
-#: src/manifest.json:0
+#: src/app.tsx:22 src/manifest.json:0
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: src/app.tsx:18
-msgid "Unknown"
-msgstr "Unbekannt"
+#: src/app.tsx:24
+msgid "Notification methods"
+msgstr "Benachrichtigungsmethoden"
+
+#: src/app.tsx:27
+msgid "Notification sources"
+msgstr "Benachrichtigungsquellen"

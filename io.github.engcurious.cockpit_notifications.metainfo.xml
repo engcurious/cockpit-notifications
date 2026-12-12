@@ -5,7 +5,7 @@
   <name>Cockpit Notifications</name>
   <summary>Cockpit module for Linux notifications</summary>
   <description>
-    <p>The current demonstration displays the host name and updates it when it changes.</p>
+    <p>The initial interface has sections for notification methods and sources. Notification management is not yet available.</p>
   </description>
   <extends>org.cockpit_project.cockpit</extends>
   <launchable type="cockpit-manifest">notifications</launchable>

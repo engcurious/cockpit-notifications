@@ -39,7 +39,8 @@ Requires: cockpit-bridge
 
 %description
 Cockpit Notifications is a Cockpit module for Linux notifications.
-The current demonstration displays the host name and updates it when it changes.
+The initial interface has sections for notification methods and sources.
+Notification management is not yet available.
 
 %prep
 %autosetup -n %{name}

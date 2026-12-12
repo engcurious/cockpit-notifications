@@ -12,22 +12,19 @@ import testlib
 # way that influences other tests.
 @testlib.nondestructive
 class TestApplication(testlib.MachineCase):
+    def check_page(self, heading, methods, sources):
+        b = self.browser
+        b.wait_text("main h1", heading)
+        b.wait_count(".pf-v6-c-card", 2)
+        b.wait_text(".pf-v6-c-card:nth-of-type(1) h2", methods)
+        b.wait_text(".pf-v6-c-card:nth-of-type(2) h2", sources)
+        b.wait_not_present(".pf-v6-c-card > :not(.pf-v6-c-card__title)")
+
     def testBasic(self):
         b = self.browser
-        m = self.machine
 
         self.login_and_go("/notifications")
-        # verify expected heading
-        b.wait_text(".pf-v6-c-card__title", "Cockpit Notifications")
-
-        # verify expected host name
-        hostname = m.execute("cat /etc/hostname").strip()
-        b.wait_in_text(".pf-v6-c-alert__title", "Running on " + hostname)
-
-        # change current hostname
-        self.write_file("/etc/hostname", "new-" + hostname)
-        # verify new hostname name
-        b.wait_in_text(".pf-v6-c-alert__title", "Running on new-" + hostname)
+        self.check_page("Notifications", "Notification methods", "Notification sources")
 
         b.switch_to_top()
         b.wait_text("#host-apps a[href='/notifications']", "Notifications")
@@ -46,9 +43,8 @@ class TestApplication(testlib.MachineCase):
 
         b.go("/notifications")
         b.enter_page("/notifications")
-        b.wait_text(".pf-v6-c-card__title", "Cockpit-Benachrichtigungen")
+        self.check_page("Benachrichtigungen", "Benachrichtigungsmethoden", "Benachrichtigungsquellen")
         self.assertEqual(b.call_js_func("ph_text", "head title"), "Cockpit-Benachrichtigungen")
-        b.wait_in_text(".pf-v6-c-alert__title", "Läuft auf")
 
 
 if __name__ == '__main__':

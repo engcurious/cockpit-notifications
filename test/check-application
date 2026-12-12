@@ -17,13 +17,19 @@ class TestApplication(testlib.MachineCase):
         cards = "main > section:nth-of-type(2) .pf-v6-c-card"
         methods_card = f"{cards}:nth-of-type(1)"
         sources_card = f"{cards}:nth-of-type(2)"
-        first_method = f"{methods_card} dl > div:first-child"
+        first_method = f"{methods_card} ul > li:first-child"
+        action = f"{first_method} button:disabled"
         b.wait_text("main > section:first-of-type h1", heading)
         b.wait_count(".pf-v6-c-card", 2)
         b.wait_text(f"{methods_card} h2", methods)
-        b.wait_text(f"{first_method} dt", email)
-        b.wait_visible(f"{first_method} dt svg")
-        b.wait_text(f"{first_method} dd button:disabled", configure)
+        b.wait_text(f"{first_method} strong", email)
+        b.wait_visible(f"{first_method} svg")
+        b.wait_text(action, configure)
+        right_gap = b.call_js_func(
+            "((row, action) => ph_find(row).getBoundingClientRect().right"
+            " - ph_find(action).getBoundingClientRect().right)",
+            first_method, action)
+        self.assertAlmostEqual(right_gap, 0, delta=1)
         b.wait_text(f"{sources_card} h2", sources)
         b.wait_not_present(f"{sources_card} > :not(.pf-v6-c-card__title)")
 

@@ -39,11 +39,11 @@ msgstr "Benachrichtigungen"
 msgid "Notification methods"
 msgstr "Benachrichtigungsmethoden"
 
-#: src/notification-methods/email/email.tsx:15
+#: src/notification-methods/email/email.tsx:17
 msgid "Email"
 msgstr "E-Mail"
 
-#: src/notification-methods/email/email.tsx:18
+#: src/notification-methods/email/email.tsx:21
 msgid "Configure"
 msgstr "Konfigurieren"
 

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Card, CardBody, CardTitle } from '@patternfly/react-core/dist/esm/components/Card/index.js';
-import { DescriptionList } from '@patternfly/react-core/dist/esm/components/DescriptionList/index.js';
+import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 
 import cockpit from 'cockpit';
 
@@ -15,9 +15,9 @@ export const NotificationMethods = () => {
         <Card>
             <CardTitle component="h2">{_("Notification methods")}</CardTitle>
             <CardBody>
-                <DescriptionList isHorizontal>
+                <Stack component="ul" role="list" hasGutter>
                     <Email />
-                </DescriptionList>
+                </Stack>
             </CardBody>
         </Card>
     );

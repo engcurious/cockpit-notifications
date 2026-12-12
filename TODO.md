@@ -15,6 +15,15 @@
   and account for existing certificate trust and name-matching settings rather than
   deriving a write from the verification checkbox alone.
 
+## Postfix Development
+- Investigate native `postmulti` instance creation, registration, permissions, and systemd integration.
+- Verify how each notification source can submit mail to a secondary instance without custom wrappers.
+- Limit SMTP configuration support to a documented subset; preserve unrelated settings and reject unsafe writes to complex configurations.
+- Implement native credential management, configuration validation and saving, service management, and test email delivery incrementally.
+- Reevaluate native JSON output (`postmulti -j`, `postconf -j`, Postfix 3.11+); retain text parsing until compatibility justifies switching.
+- Verify `/usr/sbin/postmulti` and `/usr/sbin/postconf` paths across distributions; review stderr handling without exposing sensitive values.
+- Track the Fedora Postfix installation-time queue-directory error (Bugzilla #2587704); verify data-directory creation on first service start.
+
 ## GitHub Workflows
 - Review the inherited Cockpit organization-specific workflows.
 - Adapt automation to our independent repository.

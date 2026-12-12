@@ -17,9 +17,11 @@ const _ = cockpit.gettext;
 export const Application = () => {
     return (
         <Page className='pf-m-no-sidebar'>
-            <PageSection>
+            <PageSection hasBodyWrapper={false}>
+                <Title headingLevel="h1" size="3xl">{_("Notifications")}</Title>
+            </PageSection>
+            <PageSection hasBodyWrapper={false}>
                 <Stack hasGutter>
-                    <Title headingLevel="h1" size="3xl">{_("Notifications")}</Title>
                     <Card>
                         <CardTitle component="h2">{_("Notification methods")}</CardTitle>
                     </Card>

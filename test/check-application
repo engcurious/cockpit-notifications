@@ -14,10 +14,11 @@ import testlib
 class TestApplication(testlib.MachineCase):
     def check_page(self, heading, methods, sources):
         b = self.browser
-        b.wait_text("main h1", heading)
+        cards = "main > section:nth-of-type(2) .pf-v6-c-card"
+        b.wait_text("main > section:first-of-type h1", heading)
         b.wait_count(".pf-v6-c-card", 2)
-        b.wait_text(".pf-v6-c-card:nth-of-type(1) h2", methods)
-        b.wait_text(".pf-v6-c-card:nth-of-type(2) h2", sources)
+        b.wait_text(f"{cards}:nth-of-type(1) h2", methods)
+        b.wait_text(f"{cards}:nth-of-type(2) h2", sources)
         b.wait_not_present(".pf-v6-c-card > :not(.pf-v6-c-card__title)")
 
     def testBasic(self):

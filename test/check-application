@@ -4,6 +4,8 @@
 # See https://github.com/cockpit-project/cockpit/blob/main/test/common/testlib.py
 # "class Browser" and "class MachineCase" for the available API.
 
+from urllib.parse import quote
+
 import testlib
 
 
@@ -14,8 +16,7 @@ import testlib
 class TestApplication(testlib.MachineCase):
     def check_row(self, row, label, configure, *, disabled=True):
         b = self.browser
-        state = "disabled" if disabled else "enabled"
-        action = f"{row} button:{state}"
+        action = f"{row} button:disabled" if disabled else f"{row} a.pf-v6-c-button"
         b.wait_text(f"{row} strong", label)
         b.wait_visible(f"{row} > :first-child > svg")
         b.wait_text(action, configure)
@@ -44,32 +45,17 @@ class TestApplication(testlib.MachineCase):
         for index, label in enumerate(source_labels, start=1):
             self.check_row(f"{source_rows}:nth-child({index})", label, configure)
 
-    def check_email_dialog(self, title, providers, close):
+    def check_email_page(self, title, providers):
         b = self.browser
-        opener = "#email-configure"
-        dialog = "#email-configuration-dialog[role=dialog]"
-        provider = f"{dialog} ul > li"
-        provider_action = f"{provider} button"
-        footer_actions = f"{dialog} footer button"
-
-        b.click(opener)
-        b.wait_text(f"{dialog} h1", title)
-        b.wait_text(f"{dialog} h2", providers)
-        b.wait_count(provider, 1)
-        b.wait_text(f"{provider} strong", "Postfix")
-        b.wait_visible(provider_action)
-        self.check_action_alignment(provider, provider_action)
-        b.wait_count(footer_actions, 1)
-        b.wait_text(footer_actions, close)
-        b.click(footer_actions)
-        b.wait_not_present(dialog)
-
-        b.focus(opener)
+        b.focus("#email-configure")
         b.key("Enter")
-        b.wait_visible(dialog)
-        b.key("Escape")
-        b.wait_not_present(dialog)
-        b.wait_visible(f"{opener}:focus")
+        b.wait_text("main h1", title)
+        b.wait_visible("main h1:focus")
+        b.wait_text("main h2", providers)
+        b.wait_text("main strong", "Postfix")
+        b.wait_not_present("[role=dialog]")
+        b.click("nav a[href='#/']")
+        b.wait_visible("#email-configure")
 
     def testBasic(self):
         b = self.browser
@@ -77,7 +63,7 @@ class TestApplication(testlib.MachineCase):
         self.login_and_go("/notifications")
         self.check_page("Notifications", "Methods", "Sources", "Email", "Configure",
                         ("Software RAID (mdadm)", "Disk health (smartd)", "Automatic updates"))
-        self.check_email_dialog("Email configuration", "Delivery providers", "Close")
+        self.check_email_page("Email", "Delivery providers")
 
         b.switch_to_top()
         b.wait_text("#host-apps a[href='/notifications']", "Notifications")
@@ -98,7 +84,7 @@ class TestApplication(testlib.MachineCase):
         b.enter_page("/notifications")
         self.check_page("Benachrichtigungen", "Methoden", "Quellen", "E-Mail", "Konfigurieren",
                         ("Software-RAID (mdadm)", "Laufwerkszustand (smartd)", "Automatische Updates"))
-        self.check_email_dialog("E-Mail-Konfiguration", "Versandanbieter", "Schließen")
+        self.check_email_page("E-Mail", "Versandanbieter")
         self.assertEqual(b.call_js_func("ph_text", "head title"), "Cockpit-Benachrichtigungen")
 
     def mock_postfix(self):
@@ -216,10 +202,9 @@ class TestApplication(testlib.MachineCase):
         self.login_and_go("/notifications")
         self.mock_postfix()
 
-        dialog = "#email-configuration-dialog"
-        status = f"{dialog} [role=status] > span:first-child"
-        notice = f"{dialog} [role=status] > span:nth-child(2)"
-        action = f"{dialog} li button"
+        status = "main [role=status] > span:first-child"
+        notice = "main [role=status] > span:nth-child(2)"
+        action = "main button"
 
         main = "main.cf"
         saved = "main.cf.rpmsave"
@@ -254,7 +239,7 @@ class TestApplication(testlib.MachineCase):
             if outcome == "missing":
                 b.wait_text(f"{action}:enabled:not([aria-disabled=true])", "Install")
             elif outcome == "installed":
-                b.wait_text(f"{action}:enabled", "Configure")
+                b.wait_text("main a[href='#/email/postfix']", "Configure")
             else:
                 b.wait_text(f"{action}:disabled", "Configure")
             b.wait_js_cond(f"window.postfixLookups.length >= {len(lookups)}")
@@ -263,18 +248,16 @@ class TestApplication(testlib.MachineCase):
                 b.wait_text(notice, expected_notice)
             else:
                 b.wait_not_present(notice)
-            b.click(f"{dialog} footer button")
-            b.wait_not_present(dialog)
+            b.click("nav a[href='#/']")
+            b.wait_visible("#email-configure")
 
     def testPostfixInstallation(self):
         b = self.browser
         self.login_and_go("/notifications")
         self.mock_postfix()
 
-        opener = "#email-configure"
-        email = "#email-configuration-dialog"
-        action = f"{email} li button:enabled:not([aria-disabled=true])"
-        status = f"{email} [role=status] > span:first-child"
+        action = "main button[aria-haspopup=dialog]"
+        status = "main [role=status] > span:first-child"
         installer = "#dialog[role=dialog]"
         confirm = f"{installer} button.apply"
         cancel = f"{installer} button.cancel"
@@ -283,13 +266,13 @@ class TestApplication(testlib.MachineCase):
             b.wait_text(action, "Install")
             b.focus(action)
             b.key("Enter")
-            b.wait_not_present(email)
+            b.wait_text("main h1", "Email")
             b.wait_text(f"{installer} h1", "Install software")
             b.wait_text(f"{installer} p", "postfix will be installed.")
             b.wait_count("[role=dialog]", 1)
             b.wait_visible(f"{confirm}:enabled")
 
-        b.click(opener)
+        b.click("#email-configure")
         self.finish_postfix_query()
         open_installer()
         self.assertEqual(b.eval_js("window.postfixInstallAttempts"), 0)
@@ -297,36 +280,35 @@ class TestApplication(testlib.MachineCase):
         b.key("Enter")
         b.wait_not_present(installer)
         b.wait_text(status, "Checking installation…")
-        b.wait_visible(f"{email} button:focus")
+        b.wait_visible("main [role=group]:focus")
         self.finish_postfix_query()
         b.wait_text(status, "Not installed")
-        b.key("Escape")
-        b.wait_not_present(email)
-        b.wait_visible(f"{opener}:focus")
 
-        b.key("Enter")
-        self.finish_postfix_query()
         open_installer()
         b.click(confirm)
         b.wait_visible(f"{confirm}:disabled")
         b.wait_js_cond("typeof window.finishPostfixInstall === 'function'")
         b.call_js_func("window.finishPostfixInstall", False)
         b.wait_in_text(f"{installer} .pf-v6-c-alert__title", "Simulated Postfix installation failure")
-        b.wait_not_present(email)
+        b.wait_text("main h1", "Email")
         b.click(cancel)
         b.wait_not_present(installer)
         self.finish_postfix_query()
         b.wait_text(status, "Not installed")
 
         open_installer()
+        b.eval_js("history.back()")
+        b.wait_text("main h1", "Notifications")
+        b.eval_js("history.forward()")
+        b.wait_text("main h1", "Email")
+        b.wait_count("[role=dialog]", 1)
         b.click(confirm)
         b.wait_js_cond("typeof window.finishPostfixInstall === 'function'")
         b.call_js_func("window.finishPostfixInstall", True)
         b.wait_not_present(installer)
-        b.wait_text(status, "Checking installation…")
         self.finish_postfix_query()
         b.wait_text(status, "Installed")
-        b.wait_text(f"{email} li button:enabled", "Configure")
+        b.wait_text("main a[href='#/email/postfix']", "Configure")
         self.assertEqual(b.eval_js("window.postfixInstallAttempts"), 2)
 
     def testPostfixInstallationRestricted(self):
@@ -334,16 +316,15 @@ class TestApplication(testlib.MachineCase):
         self.login_and_go("/notifications", superuser=False)
         self.mock_postfix()
 
-        email = "#email-configuration-dialog"
-        action = f"{email} li button[aria-disabled=true]"
+        action = "main button[aria-disabled=true]"
         b.click("#email-configure")
         self.finish_postfix_query()
         b.wait_text(action, "Install")
-        b.focus(action)
+        b.call_js_func("ph_focus", action)
         b.wait_text("[role=tooltip]", "Administrative access is required to install Postfix")
         b.key("Enter")
-        b.wait_count("[role=dialog]", 1)
-        b.wait_visible(email)
+        b.wait_not_present("[role=dialog]")
+        b.wait_text("main h1", "Email")
         self.assertEqual(b.eval_js("window.postfixInstallAttempts"), 0)
 
     def testPostfixSmtpConfiguration(self):
@@ -375,9 +356,14 @@ class TestApplication(testlib.MachineCase):
                         } else if (args.join(" ") === "/usr/sbin/postmulti -l -a") {
                             if (window.failPostmulti)
                                 deferred.reject(new Error("Simulated discovery failure"));
-                            else
-                                deferred.resolve("postfix-main - y /var/test/main\\n- - n /var/test/unnamed instance\\n"
-                                                 + "postfix-relay - y /var/test/relay\\n");
+                            else {
+                                const listing = "postfix-main - y /var/test/main\\n- - n /var/test/unnamed instance\\n"
+                                                + "postfix-relay - y /var/test/relay\\n";
+                                if (window.deferPostmulti)
+                                    window.finishPostmulti = () => deferred.resolve(listing);
+                                else
+                                    deferred.resolve(listing);
+                            }
                         } else if (args[1] === "-c" && args.slice(3).every(key => Object.hasOwn(defaults, key))) {
                             window.smtpReads[args[2]] = overrides => {
                                 delete window.smtpReads[args[2]];
@@ -398,11 +384,10 @@ class TestApplication(testlib.MachineCase):
             })()
         """)
 
-        opener = "#email-configure"
-        email = "#email-configuration-dialog"
-        configure = f"{email} li button:enabled"
-        dialog = "#postfix-configuration-dialog"
-        selector = "#postfix-instance"
+        configure = "main .pf-v6-c-card a[href='#/email/postfix']"
+        details = "main form"
+        instances = "main ul[aria-label='Postfix instances']"
+        status = "main [role=status]"
         server = "#postfix-smtp-server"
         port = "#postfix-smtp-port"
         encryption = "#postfix-smtp-encryption"
@@ -412,41 +397,56 @@ class TestApplication(testlib.MachineCase):
         relay = "/var/test/relay"
         unnamed = "/var/test/unnamed instance"
 
+        def instance_route(directory):
+            return "#/email/postfix/" + quote(directory, safe="")
+
         def finish_read(directory, values):
             b.wait_js_func("(path => typeof window.smtpReads[path] === 'function')", directory)
             b.call_js_func("(path, values) => window.smtpReads[path](values)", directory, values)
 
-        b.click(opener)
+        b.click("#email-configure")
         self.finish_postfix_query("installed")
         b.wait_text(configure, "Configure")
+        b.eval_js("window.deferPostmulti = true")
         b.focus(configure)
         b.key("Enter")
-        b.wait_not_present(email)
-        b.wait_count("[role=dialog]", 1)
-        b.wait_val(selector, primary)
-        self.assertEqual(b.call_js_func("ph_text", f"{selector} option:checked"), "Primary instance (postfix-main)")
-        self.assertEqual(b.eval_js("window.postmultiCalls"), [["-l", "-a"]])
-        b.wait_text(f"{dialog} [role=status]", "Reading Postfix SMTP settings…")
+        b.wait_text("main h1", "Postfix")
+        b.wait_in_text(status, "Discovering Postfix instances…")
+        b.wait_js_cond("typeof window.finishPostmulti === 'function'")
+        b.eval_js("window.deferPostmulti = false; window.finishPostmulti()")
+        b.wait_text("main button:disabled", "Create instance")
+        b.wait_count(f"{instances} a", 3)
+        link = f"{instances} a[href='{instance_route(primary)}']"
+        b.wait_text(link, "Primary instance (postfix-main)")
+        b.wait_text(f"{instances} a[href='{instance_route(unnamed)}']", unnamed)
+        b.focus(link)
+        b.key("Enter")
+        b.wait_text("main h1", "Postfix configuration")
+        b.wait_not_present("[role=dialog]")
+        b.wait_in_text(status, "Reading Postfix SMTP settings…")
         finish_read(primary, {})
+        b.wait_text("main h2", "Primary instance (postfix-main)")
         b.wait_val(server, "")
         b.wait_attr(server, "placeholder", "Not set")
         b.wait_val(port, "")
         b.wait_val(encryption, "may")
         b.wait_visible(f"{verify}:disabled:not(:checked):not(:indeterminate)")
         b.wait_visible(f"{auth}:not(:checked)")
-        b.wait_in_text(f"{dialog} .pf-v6-c-alert__title", "Changing an existing Postfix instance may affect other applications")
-        b.wait_text(f"{dialog} form button:disabled", "Create instance")
+        b.wait_in_text("main .pf-v6-c-alert__title", "Changing an existing Postfix instance may affect other applications")
         b.wait_visible("#postfix-smtp-username:disabled")
         b.wait_visible("#postfix-smtp-password:disabled")
-        b.wait_text(f"{dialog} footer button:disabled", "Save")
+        b.wait_text(f"{details} button:disabled", "Save")
 
-        b.focus(f"{dialog} button[aria-label=Close]")
-        b.key("Tab")
-        b.wait_visible(f"{selector}:focus")
-        b.set_val(selector, unnamed)
+        b.eval_js("history.back()")
+        b.wait_visible(instances)
+        b.eval_js("history.forward()")
+        finish_read(primary, {})
+        b.wait_visible(server)
+        b.click("nav a[href='#/email/postfix']")
+        b.click(f"{instances} a[href='{instance_route(unnamed)}']")
         b.wait_js_func("(path => typeof window.smtpReads[path] === 'function')", unnamed)
         b.wait_not_present(server)
-        b.set_val(selector, relay)
+        b.go(instance_route(relay))
         finish_read(relay, {"relayhost": "[mail.example.test]:587", "smtp_tls_security_level": "encrypt",
                             "smtp_sasl_auth_enable": "yes"})
         finish_read(unnamed, {"relayhost": "stale.example.test"})
@@ -460,45 +460,51 @@ class TestApplication(testlib.MachineCase):
             (primary, {"smtp_tls_security_level": "verify"}, "encrypt", "verify"),
             (relay, {"smtp_tls_security_level": "secure", "smtp_tls_wrappermode": "yes"}, "implicit", "secure"),
         ):
-            b.set_val(selector, directory)
+            b.go(instance_route(directory))
             finish_read(directory, settings)
             b.wait_val(encryption, mode)
             b.wait_visible(f"{verify}:checked")
-            b.wait_in_text(f"{dialog} form", f"Postfix {policy} policy")
+            b.wait_in_text(details, f"Postfix {policy} policy")
 
-        b.set_val(selector, unnamed)
+        b.go(instance_route(unnamed))
         finish_read(unnamed, {"relayhost": "one.example.test, two.example.test", "smtp_tls_security_level": "fingerprint",
                               "smtp_sender_dependent_authentication": "yes"})
-        b.wait_in_text(f"{dialog} form", "Some settings are not supported by this form")
+        b.wait_text("main h2", unnamed)
+        b.wait_in_text("main", "Some settings are not supported by this form")
         b.wait_attr(f"{server}:disabled", "placeholder", "Not represented in this form")
         b.wait_val(f"{encryption}:disabled", "unsupported")
         b.wait_visible(f"{verify}:disabled:indeterminate")
         b.wait_visible(f"{auth}:disabled:indeterminate")
 
-        b.set_val(selector, primary)
+        b.go(instance_route(primary))
         finish_read(primary, {"smtp_tls_security_level": "verify", "smtp_tls_policy_maps": "hash:/etc/postfix/tls_policy"})
         b.wait_val(f"{encryption}:disabled", "unsupported")
         b.wait_visible(f"{verify}:disabled:indeterminate")
 
-        b.set_val(selector, relay)
+        b.go(instance_route(relay))
         finish_read(relay, None)
-        b.wait_in_text(f"{dialog} .pf-v6-c-alert__title", "Unable to read Postfix SMTP settings")
+        b.wait_in_text("main .pf-v6-c-alert__title", "Unable to read Postfix SMTP settings")
         b.wait_not_present(server)
-        b.click(f"{dialog} footer button:enabled")
-        self.finish_postfix_query("installed")
-        b.wait_not_present(dialog)
-        b.wait_visible(configure)
+        b.go(instance_route("/var/test/unregistered"))
+        b.wait_in_text("main .pf-v6-c-alert__title", "This Postfix instance is not available")
+        self.assertEqual(b.eval_js("Object.keys(window.smtpReads)"), [])
+        self.assertEqual(b.eval_js("window.postmultiCalls"), [["-l", "-a"]])
 
+        b.go("#/email/postfix/invalid/route")
+        b.wait_text("main h1", "Page not found")
+        b.click("main section a[href='#/']")
+        b.wait_visible("#email-configure")
+
+        # Enter a details route without visiting the list first.
+        b.go(instance_route(primary))
+        finish_read(primary, {})
+        b.wait_visible(server)
+        b.click("nav a[href='#/email']")
+        self.finish_postfix_query("installed")
         b.eval_js("window.failPostmulti = true")
         b.click(configure)
-        b.wait_in_text(f"{dialog} .pf-v6-c-alert__title", "Unable to discover Postfix instances")
-        b.wait_not_present(selector)
-        b.key("Escape")
-        self.finish_postfix_query("installed")
-        b.wait_visible(configure)
-        b.key("Escape")
-        b.wait_not_present(email)
-        b.wait_visible(f"{opener}:focus")
+        b.wait_in_text("main .pf-v6-c-alert__title", "Unable to discover Postfix instances")
+        b.wait_not_present(instances)
 
 
 if __name__ == '__main__':

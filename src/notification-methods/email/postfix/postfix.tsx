@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Alert } from '@patternfly/react-core/dist/esm/components/Alert/index.js';
 import { Button } from '@patternfly/react-core/dist/esm/components/Button/index.js';
 import { Tooltip } from '@patternfly/react-core/dist/esm/components/Tooltip/index.js';
 import { Flex, FlexItem } from '@patternfly/react-core/dist/esm/layouts/Flex/index.js';
@@ -8,18 +9,22 @@ import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 
 import cockpit from 'cockpit';
 import { fsinfo } from 'cockpit/fsinfo';
+import { install_dialog } from 'cockpit-components-install-dialog.jsx';
 import { getPackageManager } from 'packagemanager';
 import { superuser } from 'superuser';
 
 import '@patternfly/patternfly/utilities/Text/text.css';
 
 const _ = cockpit.gettext;
-export const postfixPackage = "postfix";
+const postfixPackage = "postfix";
 const mainConfigPath = "/etc/postfix/main.cf";
 const savedConfigPath = "/etc/postfix/main.cf.rpmsave";
 
 type InstallationStatus = "checking" | "installed" | "missing" | "error";
 type ConfigurationStatus = "existing" | "saved" | "error";
+
+// The shared installer can outlive the Email page during browser history navigation.
+let pendingInstall: Promise<boolean> | null = null;
 
 function subscribeToSuperuser(callback: () => void) {
     superuser.addEventListener("changed", callback);
@@ -43,9 +48,11 @@ async function isNonEmptyFile(path: string) {
     }
 }
 
-export const Postfix = ({ onInstall, onConfigure }: { onInstall: () => void; onConfigure: () => void }) => {
+export const Postfix = () => {
     const [status, setStatus] = useState<InstallationStatus>("checking");
     const [configuration, setConfiguration] = useState<ConfigurationStatus | null>(null);
+    const [installation, setInstallation] = useState(pendingInstall);
+    const [installationError, setInstallationError] = useState(false);
     const administrativeAccess = useSyncExternalStore(subscribeToSuperuser, () => superuser.allowed);
     const restricted = administrativeAccess === false;
     const statusText = {
@@ -79,6 +86,17 @@ export const Postfix = ({ onInstall, onConfigure }: { onInstall: () => void; onC
         }
 
         async function checkInstallation() {
+            if (installation) {
+                const failed = await installation;
+                if (!active)
+                    return;
+                setInstallationError(failed);
+                setStatus("checking");
+                setConfiguration(null);
+                // The installer blurs its opener; the action itself may change after detection.
+                if (document.hasFocus() && document.activeElement === document.body)
+                    document.getElementById("postfix-provider")?.focus();
+            }
             try {
                 const packageManager = await getPackageManager();
                 if (!active)
@@ -99,6 +117,24 @@ export const Postfix = ({ onInstall, onConfigure }: { onInstall: () => void; onC
 
         checkInstallation();
         return () => { active = false };
+    }, [installation]);
+
+    const openInstaller = useCallback(() => {
+        if (pendingInstall || !superuser.allowed)
+            return;
+        setInstallationError(false);
+        pendingInstall = install_dialog(postfixPackage, {})
+                .then(() => false, error => {
+                    // The shared dialog rejects without a value when cancelled.
+                    if (error === undefined)
+                        return false;
+                    console.warn("Unable to open the software installation dialog:", error);
+                    return true;
+                })
+                .finally(() => {
+                    pendingInstall = null;
+                });
+        setInstallation(pendingInstall);
     }, []);
 
     const installButton = (
@@ -107,37 +143,33 @@ export const Postfix = ({ onInstall, onConfigure }: { onInstall: () => void; onC
             aria-haspopup="dialog"
             isDisabled={administrativeAccess === null}
             isAriaDisabled={restricted}
-            onClick={onInstall}
+            onClick={openInstaller}
         >
             {_("Install")}
         </Button>
     );
 
     return (
-        <Flex component="li" alignItems={{ default: 'alignItemsCenter' }} gap={{ default: 'gapSm' }}>
-            <Stack>
-                <strong>Postfix</strong>
-                <Stack role="status">
-                    <span>{statusText}</span>
-                    {configurationText && <span className="pf-v6-u-text-color-status-danger">{configurationText}</span>}
+        <Stack hasGutter id="postfix-provider" tabIndex={-1} role="group" aria-label="Postfix">
+            {installationError && <Alert variant="danger" isInline title={_("Unable to open the software installation dialog")} />}
+            <Flex alignItems={{ default: 'alignItemsCenter' }} gap={{ default: 'gapSm' }}>
+                <Stack>
+                    <strong>Postfix</strong>
+                    <Stack role="status">
+                        <span>{statusText}</span>
+                        {configurationText && <span className="pf-v6-u-text-color-status-danger">{configurationText}</span>}
+                    </Stack>
                 </Stack>
-            </Stack>
-            <FlexItem align={{ default: 'alignRight' }}>
-                {status !== "missing"
-                    ? (
-                        <Button
-                            variant="secondary"
-                            aria-haspopup="dialog"
-                            isDisabled={status !== "installed"}
-                            onClick={onConfigure}
-                        >
-                            {_("Configure")}
-                        </Button>
-                    )
-                    : restricted
-                        ? <Tooltip content={_("Administrative access is required to install Postfix")}>{installButton}</Tooltip>
-                        : installButton}
-            </FlexItem>
-        </Flex>
+                <FlexItem align={{ default: 'alignRight' }}>
+                    {status === "installed"
+                        ? <Button variant="secondary" component="a" href="#/email/postfix">{_("Configure")}</Button>
+                        : status === "missing"
+                            ? restricted
+                                ? <Tooltip content={_("Administrative access is required to install Postfix")}>{installButton}</Tooltip>
+                                : installButton
+                            : <Button variant="secondary" isDisabled>{_("Configure")}</Button>}
+                </FlexItem>
+            </Flex>
+        </Stack>
     );
 };

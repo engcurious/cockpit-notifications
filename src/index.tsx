@@ -9,7 +9,6 @@ import { createRoot } from 'react-dom/client';
 
 import cockpit from 'cockpit';
 import "cockpit-dark-theme";
-import { WithDialogs } from 'dialogs.jsx';
 
 import { Application } from './app.jsx';
 
@@ -18,9 +17,5 @@ import './app.scss';
 
 document.addEventListener("DOMContentLoaded", () => {
     cockpit.translate();
-    createRoot(document.getElementById("app")!).render(
-        <WithDialogs>
-            <Application />
-        </WithDialogs>
-    );
+    createRoot(document.getElementById("app")!).render(<Application />);
 });

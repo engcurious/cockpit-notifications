@@ -15,7 +15,7 @@ const _ = cockpit.gettext;
 export const NotificationSources = () => {
     return (
         <Card>
-            <CardTitle component="h2">{_("Notification sources")}</CardTitle>
+            <CardTitle component="h2">{_("Sources")}</CardTitle>
             <CardBody>
                 <Stack component="ul" role="list" hasGutter>
                     <SoftwareRaid />

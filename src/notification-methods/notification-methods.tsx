@@ -13,7 +13,7 @@ const _ = cockpit.gettext;
 export const NotificationMethods = () => {
     return (
         <Card>
-            <CardTitle component="h2">{_("Notification methods")}</CardTitle>
+            <CardTitle component="h2">{_("Methods")}</CardTitle>
             <CardBody>
                 <Stack component="ul" role="list" hasGutter>
                     <Email />

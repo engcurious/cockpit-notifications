@@ -36,8 +36,8 @@ msgid "Notifications"
 msgstr "Benachrichtigungen"
 
 #: src/notification-methods/notification-methods.tsx:16
-msgid "Notification methods"
-msgstr "Benachrichtigungsmethoden"
+msgid "Methods"
+msgstr "Methoden"
 
 #: src/notification-methods/email/email.tsx:17
 msgid "Email"
@@ -49,8 +49,8 @@ msgid "Configure"
 msgstr "Konfigurieren"
 
 #: src/notification-sources/notification-sources.tsx:18
-msgid "Notification sources"
-msgstr "Benachrichtigungsquellen"
+msgid "Sources"
+msgstr "Quellen"
 
 #: src/notification-sources/software-raid/software-raid.tsx:13
 msgid "Software RAID (mdadm)"

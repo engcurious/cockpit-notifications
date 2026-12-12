@@ -43,7 +43,7 @@ class TestApplication(testlib.MachineCase):
         b = self.browser
 
         self.login_and_go("/notifications")
-        self.check_page("Notifications", "Notification methods", "Notification sources", "Email", "Configure",
+        self.check_page("Notifications", "Methods", "Sources", "Email", "Configure",
                         ("Software RAID (mdadm)", "Disk health (smartd)", "Automatic updates"))
 
         b.switch_to_top()
@@ -63,8 +63,7 @@ class TestApplication(testlib.MachineCase):
 
         b.go("/notifications")
         b.enter_page("/notifications")
-        self.check_page("Benachrichtigungen", "Benachrichtigungsmethoden", "Benachrichtigungsquellen",
-                        "E-Mail", "Konfigurieren",
+        self.check_page("Benachrichtigungen", "Methoden", "Quellen", "E-Mail", "Konfigurieren",
                         ("Software-RAID (mdadm)", "Laufwerkszustand (smartd)", "Automatische Updates"))
         self.assertEqual(b.call_js_func("ph_text", "head title"), "Cockpit-Benachrichtigungen")
 

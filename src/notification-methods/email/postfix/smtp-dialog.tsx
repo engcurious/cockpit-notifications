@@ -8,6 +8,7 @@ import { Form, FormGroup } from '@patternfly/react-core/dist/esm/components/Form
 import { FormSelect, FormSelectOption } from '@patternfly/react-core/dist/esm/components/FormSelect/index.js';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@patternfly/react-core/dist/esm/components/Modal/index.js';
 import { TextInput } from '@patternfly/react-core/dist/esm/components/TextInput/index.js';
+import { Flex, FlexItem } from '@patternfly/react-core/dist/esm/layouts/Flex/index.js';
 
 import cockpit from 'cockpit';
 
@@ -20,6 +21,7 @@ type InstanceList = Awaited<ReturnType<typeof discoverInstances>["result"]>;
 function SmtpFields({ directory }: { directory: string }) {
     const [settings, setSettings] = useState<Settings | "error" | null>(null);
     const [selectedEncryption, setSelectedEncryption] = useState<string>();
+    const [selectedVerification, setSelectedVerification] = useState<boolean>();
 
     useEffect(() => {
         let active = true;
@@ -44,13 +46,25 @@ function SmtpFields({ directory }: { directory: string }) {
     if (settings === "error")
         return <Alert variant="danger" isInline title={_("Unable to read Postfix SMTP settings")} />;
 
-    const { destination, encryption, authentication } = settings;
+    const { destination, tls, authentication } = settings;
     const unsupported = _("Not represented in this form");
+    const encryption = selectedEncryption ?? tls?.encryption ?? "unsupported";
+    const requiresTls = encryption === "encrypt" || encryption === "implicit";
+    const verification = tls === null ? null : requiresTls && (selectedVerification ?? (tls.verification !== null));
+    let verificationDescription;
+    if (tls === null)
+        verificationDescription = unsupported;
+    else if (!requiresTls)
+        verificationDescription = _("Certificate verification requires mandatory encryption.");
+    else if (verification && tls.verification === "verify")
+        verificationDescription = _("Postfix verify policy (normally matches the server hostname).");
+    else if (verification && tls.verification === "secure")
+        verificationDescription = _("Postfix secure policy (normally matches the next-hop domain).");
     return (
         <>
-            {(destination === null || encryption === null || authentication === null) &&
+            {(destination === null || tls === null || authentication === null) &&
                 <Alert variant="warning" isInline title={_("Some settings are not supported by this form")} />}
-            <FormGroup label={_("SMTP server")} fieldId="postfix-smtp-server">
+            <FormGroup label={_("SMTP relay host")} fieldId="postfix-smtp-server">
                 <TextInput
                     id="postfix-smtp-server"
                     defaultValue={destination?.server ?? ""}
@@ -70,11 +84,11 @@ function SmtpFields({ directory }: { directory: string }) {
             <FormGroup label={_("Encryption")} fieldId="postfix-smtp-encryption">
                 <FormSelect
                     id="postfix-smtp-encryption"
-                    value={selectedEncryption ?? encryption ?? "unsupported"}
-                    isDisabled={encryption === null}
+                    value={encryption}
+                    isDisabled={tls === null}
                     onChange={(_event, value) => setSelectedEncryption(value)}
                 >
-                    {encryption === null && <FormSelectOption value="unsupported" label={unsupported} />}
+                    {tls === null && <FormSelectOption value="unsupported" label={unsupported} />}
                     <FormSelectOption value="" label={_("Not set (Postfix default)")} />
                     <FormSelectOption value="none" label={_("None")} />
                     <FormSelectOption value="may" label={_("Opportunistic STARTTLS")} />
@@ -83,8 +97,16 @@ function SmtpFields({ directory }: { directory: string }) {
                 </FormSelect>
             </FormGroup>
             <Checkbox
+                id="postfix-smtp-verify"
+                label={_("Verify server certificate")}
+                isChecked={verification}
+                isDisabled={!requiresTls}
+                description={verificationDescription}
+                onChange={(_event, checked) => setSelectedVerification(checked)}
+            />
+            <Checkbox
                 id="postfix-smtp-authentication"
-                label={_("Require authentication")}
+                label={_("Use SMTP authentication")}
                 {...(authentication === null
                     ? { isChecked: null, isDisabled: true, description: unsupported }
                     : { defaultChecked: authentication })}
@@ -144,21 +166,31 @@ export function PostfixSmtpDialog({ onCancel }: { onCancel: () => void }) {
                         ? <Alert variant="danger" isInline title={_("Unable to discover Postfix instances")} />
                         : (
                             <Form isHorizontal onSubmit={event => event.preventDefault()}>
+                                <Alert
+                                    variant="warning"
+                                    isInline
+                                    title={_("Changing an existing Postfix instance may affect other applications that use it.")}
+                                />
                                 <FormGroup label={_("Postfix instance")} fieldId="postfix-instance">
-                                    <FormSelect id="postfix-instance" value={directory} onChange={(_event, value) => setSelection(value)}>
-                                        {list.instances.map(({ name, directory }) => {
-                                            const label = name === "-" ? directory : name;
-                                            return (
-                                                <FormSelectOption
-                                                    key={directory}
-                                                    value={directory}
-                                                    label={directory === list.primary
-                                                        ? cockpit.format(_("Primary instance ($0)"), label)
-                                                        : label}
-                                                />
-                                            );
-                                        })}
-                                    </FormSelect>
+                                    <Flex gap={{ default: 'gapSm' }}>
+                                        <FlexItem grow={{ default: 'grow' }}>
+                                            <FormSelect id="postfix-instance" value={directory} onChange={(_event, value) => setSelection(value)}>
+                                                {list.instances.map(({ name, directory }) => {
+                                                    const label = name === "-" ? directory : name;
+                                                    return (
+                                                        <FormSelectOption
+                                                            key={directory}
+                                                            value={directory}
+                                                            label={directory === list.primary
+                                                                ? cockpit.format(_("Primary instance ($0)"), label)
+                                                                : label}
+                                                        />
+                                                    );
+                                                })}
+                                            </FormSelect>
+                                        </FlexItem>
+                                        <Button variant="secondary" isDisabled>{_("Create instance")}</Button>
+                                    </Flex>
                                 </FormGroup>
                                 <SmtpFields key={directory} directory={directory} />
                             </Form>

@@ -359,7 +359,7 @@ class TestApplication(testlib.MachineCase):
                     sender_dependent_relayhost_maps: "", sender_dependent_default_transport_maps: "",
                     smtp_fallback_relay: "$fallback_relay", fallback_relay: "",
                     smtp_tls_security_level: "may", smtp_tls_wrappermode: "no",
-                    smtp_use_tls: "no", smtp_enforce_tls: "no", smtp_tls_policy_maps: "",
+                    smtp_use_tls: "no", smtp_enforce_tls: "no", smtp_tls_policy_maps: "", smtp_tls_per_site: "",
                     smtp_sasl_auth_enable: "no", smtp_sender_dependent_authentication: "no",
                 };
                 cockpit.spawn = (args, options) => {
@@ -405,6 +405,7 @@ class TestApplication(testlib.MachineCase):
         server = "#postfix-smtp-server"
         port = "#postfix-smtp-port"
         encryption = "#postfix-smtp-encryption"
+        verify = "#postfix-smtp-verify"
         auth = "#postfix-smtp-authentication"
         primary = "/var/test/main"
         relay = "/var/test/relay"
@@ -428,7 +429,10 @@ class TestApplication(testlib.MachineCase):
         b.wait_attr(server, "placeholder", "Not set")
         b.wait_val(port, "")
         b.wait_val(encryption, "may")
+        b.wait_visible(f"{verify}:disabled:not(:checked):not(:indeterminate)")
         b.wait_visible(f"{auth}:not(:checked)")
+        b.wait_in_text(f"{dialog} .pf-v6-c-alert__title", "Changing an existing Postfix instance may affect other applications")
+        b.wait_text(f"{dialog} form button:disabled", "Create instance")
         b.wait_visible("#postfix-smtp-username:disabled")
         b.wait_visible("#postfix-smtp-password:disabled")
         b.wait_text(f"{dialog} footer button:disabled", "Save")
@@ -446,15 +450,32 @@ class TestApplication(testlib.MachineCase):
         b.wait_val(server, "[mail.example.test]")
         b.wait_val(port, "587")
         b.wait_val(encryption, "encrypt")
+        b.wait_visible(f"{verify}:enabled:not(:checked)")
         b.wait_visible(f"{auth}:checked")
 
+        for directory, settings, mode, policy in (
+            (primary, {"smtp_tls_security_level": "verify"}, "encrypt", "verify"),
+            (relay, {"smtp_tls_security_level": "secure", "smtp_tls_wrappermode": "yes"}, "implicit", "secure"),
+        ):
+            b.set_val(selector, directory)
+            finish_read(directory, settings)
+            b.wait_val(encryption, mode)
+            b.wait_visible(f"{verify}:checked")
+            b.wait_in_text(f"{dialog} form", f"Postfix {policy} policy")
+
         b.set_val(selector, unnamed)
-        finish_read(unnamed, {"relayhost": "one.example.test, two.example.test", "smtp_tls_security_level": "verify",
+        finish_read(unnamed, {"relayhost": "one.example.test, two.example.test", "smtp_tls_security_level": "fingerprint",
                               "smtp_sender_dependent_authentication": "yes"})
-        b.wait_in_text(f"{dialog} .pf-v6-c-alert__title", "Some settings are not supported by this form")
+        b.wait_in_text(f"{dialog} form", "Some settings are not supported by this form")
         b.wait_attr(f"{server}:disabled", "placeholder", "Not represented in this form")
         b.wait_val(f"{encryption}:disabled", "unsupported")
+        b.wait_visible(f"{verify}:disabled:indeterminate")
         b.wait_visible(f"{auth}:disabled:indeterminate")
+
+        b.set_val(selector, primary)
+        finish_read(primary, {"smtp_tls_security_level": "verify", "smtp_tls_policy_maps": "hash:/etc/postfix/tls_policy"})
+        b.wait_val(f"{encryption}:disabled", "unsupported")
+        b.wait_visible(f"{verify}:disabled:indeterminate")
 
         b.set_val(selector, relay)
         finish_read(relay, None)

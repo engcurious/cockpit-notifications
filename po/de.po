@@ -138,8 +138,8 @@ msgid "Not represented in this form"
 msgstr "In diesem Formular nicht darstellbar"
 
 #: src/notification-methods/email/postfix/smtp-dialog.tsx
-msgid "SMTP server"
-msgstr "SMTP-Server"
+msgid "SMTP relay host"
+msgstr "SMTP-Relay-Host"
 
 #: src/notification-methods/email/postfix/smtp-dialog.tsx
 msgid "SMTP port"
@@ -174,8 +174,32 @@ msgid "Implicit TLS"
 msgstr "Implizites TLS"
 
 #: src/notification-methods/email/postfix/smtp-dialog.tsx
-msgid "Require authentication"
-msgstr "Authentifizierung erforderlich"
+msgid "Verify server certificate"
+msgstr "Serverzertifikat überprüfen"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Certificate verification requires mandatory encryption."
+msgstr "Die Zertifikatsprüfung setzt eine verpflichtende Verschlüsselung voraus."
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Postfix verify policy (normally matches the server hostname)."
+msgstr "Postfix-Richtlinie „verify“ (gleicht normalerweise mit dem Hostnamen des Servers ab)."
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Postfix secure policy (normally matches the next-hop domain)."
+msgstr "Postfix-Richtlinie „secure“ (gleicht normalerweise mit der Domäne des nächsten Weiterleitungsziels ab)."
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Use SMTP authentication"
+msgstr "SMTP-Authentifizierung verwenden"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Create instance"
+msgstr "Instanz erstellen"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Changing an existing Postfix instance may affect other applications that use it."
+msgstr "Änderungen an einer bestehenden Postfix-Instanz können sich auf andere Anwendungen auswirken, die sie verwenden."
 
 #: src/notification-methods/email/postfix/smtp-dialog.tsx
 msgid "Username"

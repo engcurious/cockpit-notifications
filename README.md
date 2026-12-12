@@ -15,9 +15,12 @@ When Postfix is installed, **Configure** opens the SMTP form with the primary in
 selected. The selector includes registered secondary instances, even if unnamed or
 disabled for multi-instance operation. The form reads instance-wide settings using
 unprivileged Postfix commands and flags settings it cannot represent instead of
-approximating them. It does not show per-service overrides or read existing credentials.
-**Save**, **Username**, and **Password** are disabled. The app does not edit Postfix
-configuration or manage its service; normal package installation behavior still applies.
+approximating them. It distinguishes required encryption from certificate verification
+and identifies the active Postfix name-matching policy (`verify` or `secure`). It does
+not show per-service overrides or read existing credentials. Postfix instances are shared
+with other applications. **Create instance**, **Save**, **Username**, and **Password**
+are disabled; the app does not edit Postfix configuration or manage its service.
+Normal distribution-specific package installation behavior still applies.
 
 When Postfix is not installed, the dialog reports the path of the first non-empty
 regular file it finds, checking `/etc/postfix/main.cf` before `/etc/postfix/main.cf.rpmsave`.

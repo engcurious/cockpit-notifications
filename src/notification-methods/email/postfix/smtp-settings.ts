@@ -7,12 +7,13 @@ const postmulti = "/usr/sbin/postmulti";
 const parameters = [
     "relayhost", "transport_maps", "default_transport", "relay_transport", "sender_dependent_relayhost_maps",
     "sender_dependent_default_transport_maps", "smtp_fallback_relay", "fallback_relay",
-    "smtp_tls_security_level", "smtp_tls_wrappermode", "smtp_use_tls", "smtp_enforce_tls", "smtp_tls_policy_maps",
+    "smtp_tls_security_level", "smtp_tls_wrappermode", "smtp_use_tls", "smtp_enforce_tls", "smtp_tls_policy_maps", "smtp_tls_per_site",
     "smtp_sasl_auth_enable", "smtp_sender_dependent_authentication",
 ] as const;
 
 function parseInstances(output: string) {
-    return output.trimEnd().split("\n").map(line => {
+    const lines = output.trimEnd().split("\n");
+    return lines.map(line => {
         // The directory is the last column and can contain spaces.
         const match = /^(\S+)\s+\S+\s+[yn]\s+(\/.*)$/.exec(line);
         if (!match)
@@ -33,12 +34,15 @@ export function discoverInstances() {
             throw new Error("Inconsistent Postfix instance listings");
         return { instances, primary: primary.directory };
     });
-    return { result, cancel: () => {
-        for (const process of [listing, primaryListing]) {
-            if (process.state() === "pending")
-                process.close("cancelled");
-        }
-    } };
+    return {
+        result,
+        cancel: () => {
+            for (const process of [listing, primaryListing]) {
+                if (process.state() === "pending")
+                    process.close("cancelled");
+            }
+        },
+    };
 }
 
 function parseSettings(output: string) {
@@ -64,12 +68,14 @@ function parseSettings(output: string) {
 
     const level = values.smtp_tls_security_level.toLowerCase();
     const wrapper = values.smtp_tls_wrappermode.toLowerCase();
-    let encryption = null;
-    if (!values.smtp_tls_policy_maps) {
-        if (wrapper === "yes" && level === "encrypt")
-            encryption = "implicit";
+    // Mandatory transport encryption and server identity verification are separate.
+    const verification = level === "verify" || level === "secure" ? level : null;
+    let encryption: "" | "none" | "may" | "encrypt" | "implicit" | null = null;
+    if (!values.smtp_tls_policy_maps && !values.smtp_tls_per_site) {
+        if (level === "encrypt" || verification)
+            encryption = wrapper === "yes" ? "implicit" : wrapper === "no" ? "encrypt" : null;
         else if (wrapper === "no") {
-            if (level === "none" || level === "may" || level === "encrypt")
+            if (level === "none" || level === "may")
                 encryption = level;
             else if (!level && values.smtp_use_tls.toLowerCase() === "no" && values.smtp_enforce_tls.toLowerCase() === "no")
                 encryption = "";
@@ -78,15 +84,20 @@ function parseSettings(output: string) {
 
     const sasl = values.smtp_sasl_auth_enable.toLowerCase();
     const authentication = values.smtp_sender_dependent_authentication.toLowerCase() === "no" &&
-        (sasl === "yes" || sasl === "no") ? sasl === "yes" : null;
-    return { destination, encryption, authentication };
+        (sasl === "yes" || sasl === "no")
+        ? sasl === "yes"
+        : null;
+    return { destination, tls: encryption === null ? null : { encryption, verification }, authentication };
 }
 
 export function readSmtpSettings(directory: string) {
     // Query only the allowlist without expanding macros or reading password maps.
     const process = cockpit.spawn(["/usr/sbin/postconf", "-c", directory, ...parameters], options);
-    return { result: Promise.resolve(process).then(parseSettings), cancel: () => {
-        if (process.state() === "pending")
-            process.close("cancelled");
-    } };
+    return {
+        result: Promise.resolve(process).then(parseSettings),
+        cancel: () => {
+            if (process.state() === "pending")
+                process.close("cancelled");
+        },
+    };
 }

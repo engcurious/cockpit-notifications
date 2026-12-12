@@ -11,6 +11,9 @@
 - Track upstream DNF5 installation error propagation. The pinned backend may log a
   transaction error without passing it to the shared dialog. The Email dialog rechecks
   the installed status rather than inferring success from the dialog closing.
+- Before enabling SMTP Save, preserve the distinction between `verify` and `secure`
+  and account for existing certificate trust and name-matching settings rather than
+  deriving a write from the verification checkbox alone.
 
 ## GitHub Workflows
 - Review the inherited Cockpit organization-specific workflows.
@@ -41,12 +44,14 @@
   the PackageKit backend on Debian or Ubuntu.
 - **SMTP form verified on Fedora 45:** the actual primary instance loaded correctly.
   Simulated responses covered instance switching, unnamed and disabled instances,
-  unsupported settings, discovery and read errors, and stale results.
+  unsupported settings, discovery and read errors, and stale results. The TLS controls
+  were also checked with simulated encryption-only, verified, and unsupported policies.
 - Verify SMTP form loading with real registered secondary instances, including unnamed
   and disabled instances, on disposable systems. Check older Postfix versions and
   RHEL, Debian, and Ubuntu, including limited-access read permissions.
 - Verify form handling against real deployments with advanced relay routing, TLS policy
-  maps, and legacy TLS settings. Per-service overrides are not displayed by this form.
+  maps, verified STARTTLS and implicit TLS, and legacy TLS settings. Per-service
+  overrides are not displayed by this form.
 - Verify residual Postfix detection with real empty, non-empty, and inaccessible files in
   disposable Fedora, RHEL, Debian, and Ubuntu test environments; check `fsinfo` support
   on older bridges.

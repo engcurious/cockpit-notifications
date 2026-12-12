@@ -24,6 +24,9 @@
 - Run the updated Postfix dialog tests in a Cockpit test environment with `aiohttp`.
 - Verify Postfix detection on a host where Postfix is already installed and against
   the PackageKit backend on Debian or Ubuntu.
+- Verify residual Postfix detection with real empty, non-empty, and inaccessible files in
+  disposable Fedora, RHEL, Debian, and Ubuntu test environments; check `fsinfo` support
+  on older bridges.
 - Test on different Linux distributions and Cockpit versions.
 - Verify functionality and appearance in light and dark themes.
 

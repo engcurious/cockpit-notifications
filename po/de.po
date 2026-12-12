@@ -44,7 +44,7 @@ msgid "Email"
 msgstr "E-Mail"
 
 #: src/notification-methods/email/email.tsx:31
-#: src/notification-methods/email/postfix/postfix.tsx:54
+#: src/notification-methods/email/postfix/postfix.tsx:104
 #: src/notification-sources/source-row.tsx:24
 msgid "Configure"
 msgstr "Konfigurieren"
@@ -61,23 +61,31 @@ msgstr "Versandanbieter"
 msgid "Close"
 msgstr "Schließen"
 
-#: src/notification-methods/email/postfix/postfix.tsx:18
+#: src/notification-methods/email/postfix/postfix.tsx:42
 msgid "Checking installation…"
 msgstr "Installationsstatus wird geprüft…"
 
-#: src/notification-methods/email/postfix/postfix.tsx:19
+#: src/notification-methods/email/postfix/postfix.tsx:43
 msgid "Installed"
 msgstr "Installiert"
 
-#: src/notification-methods/email/postfix/postfix.tsx:20
+#: src/notification-methods/email/postfix/postfix.tsx:44
 msgid "Not installed"
 msgstr "Nicht installiert"
 
-#: src/notification-methods/email/postfix/postfix.tsx:21
+#: src/notification-methods/email/postfix/postfix.tsx:45
 msgid "Unable to determine installation status"
 msgstr "Installationsstatus konnte nicht ermittelt werden"
 
-#: src/notification-methods/email/postfix/postfix.tsx:54
+#: src/notification-methods/email/postfix/postfix.tsx:49
+msgid "Non-empty file found: $0"
+msgstr "Nicht leere Datei gefunden: $0"
+
+#: src/notification-methods/email/postfix/postfix.tsx:48
+msgid "Unable to check for non-empty Postfix files"
+msgstr "Es konnte nicht geprüft werden, ob nicht leere Postfix-Dateien vorhanden sind"
+
+#: src/notification-methods/email/postfix/postfix.tsx:104
 msgid "Install"
 msgstr "Installieren"
 

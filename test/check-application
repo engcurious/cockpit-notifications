@@ -106,7 +106,7 @@ class TestApplication(testlib.MachineCase):
         self.login_and_go("/notifications")
 
         # Fake the package daemon, not the shared package manager or the UI.
-        b.eval_js("""
+        b.eval_js(r"""
             (() => {
                 const dbus = cockpit.dbus;
                 cockpit.dbus = (name, options) => {
@@ -139,25 +139,74 @@ class TestApplication(testlib.MachineCase):
                         },
                     };
                 };
+
+                // Simulate metadata responses without touching /etc/postfix.
+                const transport = document.cockpit_transport_globals.default_transport;
+                const sendControl = transport.send_control.bind(transport);
+                const prefix = "/etc/postfix/";
+                transport.send_control = control => {
+                    if (control.command !== "open" || control.payload !== "fsinfo" || !control.path.startsWith(prefix))
+                        return sendControl(control);
+                    const { channel, path } = control;
+                    const name = path.slice(prefix.length);
+                    const file = window.postfixFiles[name] ?? "ENOENT";
+                    const state = typeof file === "string"
+                        ? { error: { errno: file, problem: file === "ENOENT" ? "not-found" : "access-denied" } }
+                        : { info: file };
+                    window.postfixLookups.push(name);
+                    queueMicrotask(() => {
+                        cockpit.transport.inject("\n" + JSON.stringify({ command: "ready", channel }), false);
+                        cockpit.transport.inject(channel + "\n" + JSON.stringify(state), false);
+                        cockpit.transport.inject("\n" + JSON.stringify({ command: "close", channel }), false);
+                    });
+                    return true;
+                };
             })()
         """)
 
         dialog = "#email-configuration-dialog"
-        status = f"{dialog} [role=status]"
+        status = f"{dialog} [role=status] > span:first-child"
+        notice = f"{dialog} [role=status] > span:nth-child(2)"
         action = f"{dialog} li button:disabled"
 
-        for outcome, message, label in (
-            ("installed", "Installed", "Configure"),
-            ("missing", "Not installed", "Install"),
-            ("error", "Unable to determine installation status", "Configure"),
+        main = "main.cf"
+        saved = "main.cf.rpmsave"
+        empty = {"type": "reg", "size": 0}
+        nonempty = {"type": "reg", "size": 1}
+        main_notice = f"Non-empty file found: /etc/postfix/{main}"
+        saved_notice = f"Non-empty file found: /etc/postfix/{saved}"
+        error_notice = "Unable to check for non-empty Postfix files"
+        for outcome, files, lookups, expected_notice in (
+            ("installed", {main: nonempty}, [], None),
+            ("error", {main: nonempty}, [], None),
+            ("missing", {}, [main, saved], None),
+            ("missing", {main: empty, saved: empty}, [main, saved], None),
+            ("missing", {main: nonempty}, [main], main_notice),
+            ("missing", {saved: nonempty}, [main, saved], saved_notice),
+            ("missing", {main: nonempty, saved: nonempty}, [main], main_notice),
+            ("missing", {main: empty, saved: nonempty}, [main, saved], saved_notice),
+            ("missing", {main: {"type": "dir", "size": 4096}}, [main, saved], None),
+            ("missing", {main: "EACCES", saved: nonempty}, [main], error_notice),
+            ("missing", {main: {"type": "reg"}}, [main], error_notice),
         ):
+            b.call_js_func("(files => { window.postfixFiles = files; window.postfixLookups = []; })", files)
             b.click("#email-configure")
             b.wait_text(status, "Checking installation…")
             b.wait_text(action, "Configure")
             b.wait_js_cond("typeof window.finishPostfixQuery === 'function'")
             b.call_js_func("window.finishPostfixQuery", outcome)
-            b.wait_text(status, message)
-            b.wait_text(action, label)
+            b.wait_text(status, {
+                "installed": "Installed",
+                "error": "Unable to determine installation status",
+                "missing": "Not installed",
+            }[outcome])
+            b.wait_text(action, "Install" if outcome == "missing" else "Configure")
+            b.wait_js_cond(f"window.postfixLookups.length >= {len(lookups)}")
+            self.assertEqual(b.eval_js("window.postfixLookups"), lookups)
+            if expected_notice:
+                b.wait_text(notice, expected_notice)
+            else:
+                b.wait_not_present(notice)
             b.click(f"{dialog} footer button")
             b.wait_not_present(dialog)
 

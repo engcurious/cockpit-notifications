@@ -8,5 +8,10 @@ manager, which selects the available backend. If the package manager is unavaila
 reports a query error, the dialog shows that the installation status could not be determined.
 The **Install** and **Configure** actions are disabled, and the dialog does not change settings.
 
+When Postfix is not installed, the dialog reports the path of the first non-empty
+regular file it finds, checking `/etc/postfix/main.cf` before `/etc/postfix/main.cf.rpmsave`.
+The check uses file metadata only; it does not read or validate the contents. The dialog
+reports filesystem errors separately. This check requires a Cockpit bridge with `fsinfo` support.
+
 **Sources** lists Software RAID (mdadm), Disk health (smartd), and Automatic updates.
 Their **Configure** buttons remain disabled.

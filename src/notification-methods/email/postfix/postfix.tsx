@@ -6,23 +6,67 @@ import { Flex, FlexItem } from '@patternfly/react-core/dist/esm/layouts/Flex/ind
 import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 
 import cockpit from 'cockpit';
+import { fsinfo } from 'cockpit/fsinfo';
 import { getPackageManager } from 'packagemanager';
 
+import '@patternfly/patternfly/utilities/Text/text.css';
+
 const _ = cockpit.gettext;
+const mainConfigPath = "/etc/postfix/main.cf";
+const savedConfigPath = "/etc/postfix/main.cf.rpmsave";
 
 type InstallationStatus = "checking" | "installed" | "missing" | "error";
+type ConfigurationStatus = "existing" | "saved" | "error";
+
+async function isNonEmptyFile(path: string) {
+    try {
+        const { type, size } = await fsinfo(path, ["type", "size"]);
+        if (type === undefined)
+            throw new Error(`Missing file type for ${path}`);
+        if (type !== "reg")
+            return false;
+        if (typeof size !== "number")
+            throw new Error(`Missing file size for ${path}`);
+        return size > 0;
+    } catch (error) {
+        if (error && typeof error === "object" && "errno" in error && error.errno === "ENOENT")
+            return false;
+        throw error;
+    }
+}
 
 export const Postfix = () => {
     const [status, setStatus] = useState<InstallationStatus>("checking");
+    const [configuration, setConfiguration] = useState<ConfigurationStatus | null>(null);
     const statusText = {
         checking: _("Checking installation…"),
         installed: _("Installed"),
         missing: _("Not installed"),
         error: _("Unable to determine installation status"),
     }[status];
+    const configurationText = configuration === "error"
+        ? _("Unable to check for non-empty Postfix files")
+        : configuration && cockpit.format(_("Non-empty file found: $0"),
+                                          configuration === "existing" ? mainConfigPath : savedConfigPath);
 
     useEffect(() => {
         let active = true;
+
+        async function checkConfiguration() {
+            try {
+                const existing = await isNonEmptyFile(mainConfigPath);
+                if (!active)
+                    return;
+                const saved = !existing && await isNonEmptyFile(savedConfigPath);
+                if (active)
+                    setConfiguration(existing ? "existing" : saved ? "saved" : null);
+            } catch (error) {
+                if (active) {
+                    console.warn("Unable to check for non-empty Postfix files:", error);
+                    setConfiguration("error");
+                }
+            }
+        }
 
         async function checkInstallation() {
             try {
@@ -30,8 +74,11 @@ export const Postfix = () => {
                 if (!active)
                     return;
                 const installed = await packageManager.is_installed(["postfix"]);
-                if (active)
+                if (active) {
                     setStatus(installed ? "installed" : "missing");
+                    if (!installed)
+                        await checkConfiguration();
+                }
             } catch (error) {
                 if (active) {
                     console.warn("Unable to determine Postfix installation status:", error);
@@ -48,7 +95,10 @@ export const Postfix = () => {
         <Flex component="li" alignItems={{ default: 'alignItemsCenter' }} gap={{ default: 'gapSm' }}>
             <Stack>
                 <strong>Postfix</strong>
-                <span role="status">{statusText}</span>
+                <Stack role="status">
+                    <span>{statusText}</span>
+                    {configurationText && <span className="pf-v6-u-text-color-status-danger">{configurationText}</span>}
+                </Stack>
             </Stack>
             <FlexItem align={{ default: 'alignRight' }}>
                 <Button variant="secondary" isDisabled>{status === "missing" ? _("Install") : _("Configure")}</Button>

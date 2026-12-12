@@ -1,22 +1,30 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@patternfly/react-core/dist/esm/components/Button/index.js';
+import { Tooltip } from '@patternfly/react-core/dist/esm/components/Tooltip/index.js';
 import { Flex, FlexItem } from '@patternfly/react-core/dist/esm/layouts/Flex/index.js';
 import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 
 import cockpit from 'cockpit';
 import { fsinfo } from 'cockpit/fsinfo';
 import { getPackageManager } from 'packagemanager';
+import { superuser } from 'superuser';
 
 import '@patternfly/patternfly/utilities/Text/text.css';
 
 const _ = cockpit.gettext;
+export const postfixPackage = "postfix";
 const mainConfigPath = "/etc/postfix/main.cf";
 const savedConfigPath = "/etc/postfix/main.cf.rpmsave";
 
 type InstallationStatus = "checking" | "installed" | "missing" | "error";
 type ConfigurationStatus = "existing" | "saved" | "error";
+
+function subscribeToSuperuser(callback: () => void) {
+    superuser.addEventListener("changed", callback);
+    return () => superuser.removeEventListener("changed", callback);
+}
 
 async function isNonEmptyFile(path: string) {
     try {
@@ -35,9 +43,11 @@ async function isNonEmptyFile(path: string) {
     }
 }
 
-export const Postfix = () => {
+export const Postfix = ({ onInstall }: { onInstall: () => void }) => {
     const [status, setStatus] = useState<InstallationStatus>("checking");
     const [configuration, setConfiguration] = useState<ConfigurationStatus | null>(null);
+    const administrativeAccess = useSyncExternalStore(subscribeToSuperuser, () => superuser.allowed);
+    const restricted = administrativeAccess === false;
     const statusText = {
         checking: _("Checking installation…"),
         installed: _("Installed"),
@@ -73,7 +83,7 @@ export const Postfix = () => {
                 const packageManager = await getPackageManager();
                 if (!active)
                     return;
-                const installed = await packageManager.is_installed(["postfix"]);
+                const installed = await packageManager.is_installed([postfixPackage]);
                 if (active) {
                     setStatus(installed ? "installed" : "missing");
                     if (!installed)
@@ -91,6 +101,18 @@ export const Postfix = () => {
         return () => { active = false };
     }, []);
 
+    const installButton = (
+        <Button
+            variant="secondary"
+            aria-haspopup="dialog"
+            isDisabled={administrativeAccess === null}
+            isAriaDisabled={restricted}
+            onClick={onInstall}
+        >
+            {_("Install")}
+        </Button>
+    );
+
     return (
         <Flex component="li" alignItems={{ default: 'alignItemsCenter' }} gap={{ default: 'gapSm' }}>
             <Stack>
@@ -101,7 +123,11 @@ export const Postfix = () => {
                 </Stack>
             </Stack>
             <FlexItem align={{ default: 'alignRight' }}>
-                <Button variant="secondary" isDisabled>{status === "missing" ? _("Install") : _("Configure")}</Button>
+                {status !== "missing"
+                    ? <Button variant="secondary" isDisabled>{_("Configure")}</Button>
+                    : restricted
+                        ? <Tooltip content={_("Administrative access is required to install Postfix")}>{installButton}</Tooltip>
+                        : installButton}
             </FlexItem>
         </Flex>
     );

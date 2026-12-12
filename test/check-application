@@ -49,7 +49,7 @@ class TestApplication(testlib.MachineCase):
         opener = "#email-configure"
         dialog = "#email-configuration-dialog[role=dialog]"
         provider = f"{dialog} ul > li"
-        provider_action = f"{provider} button:disabled"
+        provider_action = f"{provider} button"
         footer_actions = f"{dialog} footer button"
 
         b.click(opener)
@@ -101,41 +101,78 @@ class TestApplication(testlib.MachineCase):
         self.check_email_dialog("E-Mail-Konfiguration", "Versandanbieter", "Schließen")
         self.assertEqual(b.call_js_func("ph_text", "head title"), "Cockpit-Benachrichtigungen")
 
-    def testPostfixInstallation(self):
+    def mock_postfix(self):
         b = self.browser
-        self.login_and_go("/notifications")
 
         # Fake the package daemon, not the shared package manager or the UI.
         b.eval_js(r"""
             (() => {
                 const dbus = cockpit.dbus;
+                let transaction = 0;
+                let installed = false;
+                const subscribers = new Set();
+                const id = "postfix;1;x86_64;test";
+                window.postfixInstallAttempts = 0;
                 cockpit.dbus = (name, options) => {
-                    if (name === "org.freedesktop.PackageKit")
-                        return { call: async () => { throw new Error("PackageKit unavailable"); }, close() {} };
-                    if (name !== "org.rpm.dnf.v0")
+                    if (name === "org.rpm.dnf.v0")
+                        return { call: async () => { throw new Error("DNF5 daemon unavailable"); }, close() {} };
+                    if (name !== "org.freedesktop.PackageKit")
                         return dbus(name, options);
                     return {
                         addEventListener() {},
+                        removeEventListener() {},
                         close() {},
-                        async call(_path, _interface, method) {
-                            if (method === "open_session")
-                                return ["/postfix_test"];
-                            if (method === "Ping" || method === "close_session")
-                                return [];
-                            if (method !== "list")
-                                throw new Error(`Unexpected package query: ${method}`);
-                            return new Promise((resolve, reject) => {
-                                window.finishPostfixQuery = outcome => {
-                                    delete window.finishPostfixQuery;
-                                    if (outcome === "error")
-                                        reject(new Error("Package query failed"));
-                                    else
-                                        resolve([outcome === "installed" ? [{
-                                            name: { v: "postfix" },
-                                            is_installed: { v: true },
-                                        }] : []]);
-                                };
-                            });
+                        watch() {
+                            return Object.assign(Promise.resolve(), { remove() {} });
+                        },
+                        subscribe(match, callback) {
+                            const subscription = { match, callback };
+                            subscribers.add(subscription);
+                            return { remove: () => subscribers.delete(subscription) };
+                        },
+                        async call(path, iface, method, args) {
+                            const emit = (signal, ...values) => {
+                                for (const { match, callback } of [...subscribers]) {
+                                    if (match.path === path && match.member === signal)
+                                        callback(path, iface, signal, values);
+                                }
+                            };
+                            if (method === "Get")
+                                return [{ v: 1 }];
+                            if (method === "CreateTransaction")
+                                return [`/postfix_test/${++transaction}`];
+                            if (method === "Resolve" && args[1].join() === "postfix") {
+                                if (args[0] & (1 << 2)) { // Filter for installed packages
+                                    window.finishPostfixQuery = (outcome = installed ? "installed" : "missing") => {
+                                        delete window.finishPostfixQuery;
+                                        if (outcome === "error")
+                                            emit("ErrorCode", 1, "Package query failed");
+                                        if (outcome === "installed")
+                                            emit("Package", 1, id, "Postfix");
+                                        emit("Finished", outcome === "error" ? 2 : 1);
+                                    };
+                                    return [];
+                                }
+                                emit("Package", 2, id, "Postfix");
+                            } else if (method === "InstallPackages" && args[1].join() === id) {
+                                if (args[0] === 0) {
+                                    window.postfixInstallAttempts++;
+                                    window.finishPostfixInstall = success => {
+                                        delete window.finishPostfixInstall;
+                                        installed = success;
+                                        if (!success)
+                                            emit("ErrorCode", 1, "Simulated Postfix installation failure");
+                                        emit("Finished", success ? 1 : 2);
+                                    };
+                                    return [];
+                                }
+                                if (args[0] !== (1 << 2))
+                                    throw new Error(`Unexpected install flags: ${args[0]}`);
+                            } else if (method !== "RefreshCache") {
+                                throw new Error(`Unexpected package call: ${method}`);
+                            }
+                            emit("Finished", 1);
+                            return [];
                         },
                     };
                 };
@@ -144,6 +181,8 @@ class TestApplication(testlib.MachineCase):
                 const transport = document.cockpit_transport_globals.default_transport;
                 const sendControl = transport.send_control.bind(transport);
                 const prefix = "/etc/postfix/";
+                window.postfixFiles = {};
+                window.postfixLookups = [];
                 transport.send_control = control => {
                     if (control.command !== "open" || control.payload !== "fsinfo" || !control.path.startsWith(prefix))
                         return sendControl(control);
@@ -164,10 +203,23 @@ class TestApplication(testlib.MachineCase):
             })()
         """)
 
+    def finish_postfix_query(self, outcome=None):
+        b = self.browser
+        b.wait_js_cond("typeof window.finishPostfixQuery === 'function'")
+        if outcome is None:
+            b.eval_js("window.finishPostfixQuery()")
+        else:
+            b.call_js_func("window.finishPostfixQuery", outcome)
+
+    def testPostfixDetection(self):
+        b = self.browser
+        self.login_and_go("/notifications")
+        self.mock_postfix()
+
         dialog = "#email-configuration-dialog"
         status = f"{dialog} [role=status] > span:first-child"
         notice = f"{dialog} [role=status] > span:nth-child(2)"
-        action = f"{dialog} li button:disabled"
+        action = f"{dialog} li button"
 
         main = "main.cf"
         saved = "main.cf.rpmsave"
@@ -192,15 +244,17 @@ class TestApplication(testlib.MachineCase):
             b.call_js_func("(files => { window.postfixFiles = files; window.postfixLookups = []; })", files)
             b.click("#email-configure")
             b.wait_text(status, "Checking installation…")
-            b.wait_text(action, "Configure")
-            b.wait_js_cond("typeof window.finishPostfixQuery === 'function'")
-            b.call_js_func("window.finishPostfixQuery", outcome)
+            b.wait_text(f"{action}:disabled", "Configure")
+            self.finish_postfix_query(outcome)
             b.wait_text(status, {
                 "installed": "Installed",
                 "error": "Unable to determine installation status",
                 "missing": "Not installed",
             }[outcome])
-            b.wait_text(action, "Install" if outcome == "missing" else "Configure")
+            if outcome == "missing":
+                b.wait_text(f"{action}:enabled:not([aria-disabled=true])", "Install")
+            else:
+                b.wait_text(f"{action}:disabled", "Configure")
             b.wait_js_cond(f"window.postfixLookups.length >= {len(lookups)}")
             self.assertEqual(b.eval_js("window.postfixLookups"), lookups)
             if expected_notice:
@@ -209,6 +263,86 @@ class TestApplication(testlib.MachineCase):
                 b.wait_not_present(notice)
             b.click(f"{dialog} footer button")
             b.wait_not_present(dialog)
+
+    def testPostfixInstallation(self):
+        b = self.browser
+        self.login_and_go("/notifications")
+        self.mock_postfix()
+
+        opener = "#email-configure"
+        email = "#email-configuration-dialog"
+        action = f"{email} li button:enabled:not([aria-disabled=true])"
+        status = f"{email} [role=status] > span:first-child"
+        installer = "#dialog[role=dialog]"
+        confirm = f"{installer} button.apply"
+        cancel = f"{installer} button.cancel"
+
+        def open_installer():
+            b.wait_text(action, "Install")
+            b.focus(action)
+            b.key("Enter")
+            b.wait_not_present(email)
+            b.wait_text(f"{installer} h1", "Install software")
+            b.wait_text(f"{installer} p", "postfix will be installed.")
+            b.wait_count("[role=dialog]", 1)
+            b.wait_visible(f"{confirm}:enabled")
+
+        b.click(opener)
+        self.finish_postfix_query()
+        open_installer()
+        self.assertEqual(b.eval_js("window.postfixInstallAttempts"), 0)
+        b.focus(cancel)
+        b.key("Enter")
+        b.wait_not_present(installer)
+        b.wait_text(status, "Checking installation…")
+        b.wait_visible(f"{email} button:focus")
+        self.finish_postfix_query()
+        b.wait_text(status, "Not installed")
+        b.key("Escape")
+        b.wait_not_present(email)
+        b.wait_visible(f"{opener}:focus")
+
+        b.key("Enter")
+        self.finish_postfix_query()
+        open_installer()
+        b.click(confirm)
+        b.wait_visible(f"{confirm}:disabled")
+        b.wait_js_cond("typeof window.finishPostfixInstall === 'function'")
+        b.call_js_func("window.finishPostfixInstall", False)
+        b.wait_in_text(f"{installer} .pf-v6-c-alert__title", "Simulated Postfix installation failure")
+        b.wait_not_present(email)
+        b.click(cancel)
+        b.wait_not_present(installer)
+        self.finish_postfix_query()
+        b.wait_text(status, "Not installed")
+
+        open_installer()
+        b.click(confirm)
+        b.wait_js_cond("typeof window.finishPostfixInstall === 'function'")
+        b.call_js_func("window.finishPostfixInstall", True)
+        b.wait_not_present(installer)
+        b.wait_text(status, "Checking installation…")
+        self.finish_postfix_query()
+        b.wait_text(status, "Installed")
+        b.wait_text(f"{email} li button:disabled", "Configure")
+        self.assertEqual(b.eval_js("window.postfixInstallAttempts"), 2)
+
+    def testPostfixInstallationRestricted(self):
+        b = self.browser
+        self.login_and_go("/notifications", superuser=False)
+        self.mock_postfix()
+
+        email = "#email-configuration-dialog"
+        action = f"{email} li button[aria-disabled=true]"
+        b.click("#email-configure")
+        self.finish_postfix_query()
+        b.wait_text(action, "Install")
+        b.focus(action)
+        b.wait_text("[role=tooltip]", "Administrative access is required to install Postfix")
+        b.key("Enter")
+        b.wait_count("[role=dialog]", 1)
+        b.wait_visible(email)
+        self.assertEqual(b.eval_js("window.postfixInstallAttempts"), 0)
 
 
 if __name__ == '__main__':

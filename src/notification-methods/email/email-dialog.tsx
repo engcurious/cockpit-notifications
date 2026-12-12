@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 
 import React from 'react';
+import { Alert } from '@patternfly/react-core/dist/esm/components/Alert/index.js';
 import { Button } from '@patternfly/react-core/dist/esm/components/Button/index.js';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@patternfly/react-core/dist/esm/components/Modal/index.js';
 import { Title } from '@patternfly/react-core/dist/esm/components/Title/index.js';
@@ -13,7 +14,10 @@ import { Postfix } from './postfix/postfix.jsx';
 
 const _ = cockpit.gettext;
 
-export const EmailDialog = () => {
+export const EmailDialog = ({ onInstallPostfix, installationError }: {
+    onInstallPostfix: () => void;
+    installationError: boolean;
+}) => {
     const { close: handleClose } = useDialogs();
 
     return (
@@ -28,9 +32,11 @@ export const EmailDialog = () => {
             <ModalHeader title={_("Email configuration")} labelId="email-configuration-title" />
             <ModalBody>
                 <Stack hasGutter>
+                    {installationError &&
+                        <Alert variant="danger" isInline title={_("Unable to open the software installation dialog")} />}
                     <Title headingLevel="h2" size="lg">{_("Delivery providers")}</Title>
                     <Stack component="ul" role="list" hasGutter>
-                        <Postfix />
+                        <Postfix onInstall={onInstallPostfix} />
                     </Stack>
                 </Stack>
             </ModalBody>

@@ -61,6 +61,10 @@ msgstr "Versandanbieter"
 msgid "Close"
 msgstr "Schließen"
 
+#: src/notification-methods/email/email-dialog.tsx
+msgid "Unable to open the software installation dialog"
+msgstr "Der Dialog zur Softwareinstallation konnte nicht geöffnet werden"
+
 #: src/notification-methods/email/postfix/postfix.tsx:42
 msgid "Checking installation…"
 msgstr "Installationsstatus wird geprüft…"
@@ -85,9 +89,61 @@ msgstr "Nicht leere Datei gefunden: $0"
 msgid "Unable to check for non-empty Postfix files"
 msgstr "Es konnte nicht geprüft werden, ob nicht leere Postfix-Dateien vorhanden sind"
 
-#: src/notification-methods/email/postfix/postfix.tsx:104
+#: src/notification-methods/email/postfix/postfix.tsx pkg/lib/cockpit-components-install-dialog.jsx
 msgid "Install"
 msgstr "Installieren"
+
+#: src/notification-methods/email/postfix/postfix.tsx
+msgid "Administrative access is required to install Postfix"
+msgstr "Für die Installation von Postfix ist administrativer Zugriff erforderlich"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Install software"
+msgstr "Software installieren"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "$0 will be installed."
+msgstr "$0 wird installiert."
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Additional packages:"
+msgstr "Weitere Pakete:"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Removals:"
+msgstr "Zu entfernende Pakete:"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Total size: $0"
+msgstr "Gesamtgröße: $0"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Waiting for other software management operations to finish"
+msgstr "Es wird auf den Abschluss anderer Vorgänge der Softwareverwaltung gewartet"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Checking installed software"
+msgstr "Installierte Software wird geprüft"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "$0 is not available from any repository."
+msgstr "$0 ist in keiner Paketquelle verfügbar."
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Downloading $0"
+msgstr "$0 wird heruntergeladen"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Removing $0"
+msgstr "$0 wird entfernt"
+
+#: pkg/lib/cockpit-components-install-dialog.jsx
+msgid "Installing $0"
+msgstr "$0 wird installiert"
+
+#: pkg/lib/cockpit-components-dialog.jsx
+msgid "Cancel"
+msgstr "Abbrechen"
 
 #: src/notification-sources/notification-sources.tsx:18
 msgid "Sources"

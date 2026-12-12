@@ -97,6 +97,98 @@ msgstr "Installieren"
 msgid "Administrative access is required to install Postfix"
 msgstr "Für die Installation von Postfix ist administrativer Zugriff erforderlich"
 
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Postfix configuration"
+msgstr "Postfix-Konfiguration"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "This form shows instance-wide SMTP settings, not per-service overrides. Saving and credential entry are not available yet."
+msgstr "Dieses Formular zeigt die SMTP-Einstellungen der Instanz, nicht die Einstellungen einzelner Dienste. Speichern und die Eingabe von Zugangsdaten sind noch nicht verfügbar."
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Discovering Postfix instances…"
+msgstr "Postfix-Instanzen werden ermittelt…"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Unable to discover Postfix instances"
+msgstr "Postfix-Instanzen konnten nicht ermittelt werden"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Postfix instance"
+msgstr "Postfix-Instanz"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Primary instance ($0)"
+msgstr "Primäre Instanz ($0)"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Reading Postfix SMTP settings…"
+msgstr "Postfix-SMTP-Einstellungen werden gelesen…"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Unable to read Postfix SMTP settings"
+msgstr "Postfix-SMTP-Einstellungen konnten nicht gelesen werden"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Some settings are not supported by this form"
+msgstr "Einige Einstellungen werden von diesem Formular nicht unterstützt"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Not represented in this form"
+msgstr "In diesem Formular nicht darstellbar"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "SMTP server"
+msgstr "SMTP-Server"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "SMTP port"
+msgstr "SMTP-Port"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Not set"
+msgstr "Nicht festgelegt"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Encryption"
+msgstr "Verschlüsselung"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Not set (Postfix default)"
+msgstr "Nicht festgelegt (Postfix-Standard)"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "None"
+msgstr "Keine"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Opportunistic STARTTLS"
+msgstr "Opportunistisches STARTTLS"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Required STARTTLS"
+msgstr "STARTTLS erforderlich"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Implicit TLS"
+msgstr "Implizites TLS"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Require authentication"
+msgstr "Authentifizierung erforderlich"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Username"
+msgstr "Benutzername"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Password"
+msgstr "Passwort"
+
+#: src/notification-methods/email/postfix/smtp-dialog.tsx
+msgid "Save"
+msgstr "Speichern"
+
 #: pkg/lib/cockpit-components-install-dialog.jsx
 msgid "Install software"
 msgstr "Software installieren"
@@ -141,7 +233,7 @@ msgstr "$0 wird entfernt"
 msgid "Installing $0"
 msgstr "$0 wird installiert"
 
-#: pkg/lib/cockpit-components-dialog.jsx
+#: pkg/lib/cockpit-components-dialog.jsx src/notification-methods/email/postfix/smtp-dialog.tsx
 msgid "Cancel"
 msgstr "Abbrechen"
 

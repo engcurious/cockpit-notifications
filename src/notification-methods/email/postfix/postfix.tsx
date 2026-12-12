@@ -43,7 +43,7 @@ async function isNonEmptyFile(path: string) {
     }
 }
 
-export const Postfix = ({ onInstall }: { onInstall: () => void }) => {
+export const Postfix = ({ onInstall, onConfigure }: { onInstall: () => void; onConfigure: () => void }) => {
     const [status, setStatus] = useState<InstallationStatus>("checking");
     const [configuration, setConfiguration] = useState<ConfigurationStatus | null>(null);
     const administrativeAccess = useSyncExternalStore(subscribeToSuperuser, () => superuser.allowed);
@@ -124,7 +124,16 @@ export const Postfix = ({ onInstall }: { onInstall: () => void }) => {
             </Stack>
             <FlexItem align={{ default: 'alignRight' }}>
                 {status !== "missing"
-                    ? <Button variant="secondary" isDisabled>{_("Configure")}</Button>
+                    ? (
+                        <Button
+                            variant="secondary"
+                            aria-haspopup="dialog"
+                            isDisabled={status !== "installed"}
+                            onClick={onConfigure}
+                        >
+                            {_("Configure")}
+                        </Button>
+                    )
                     : restricted
                         ? <Tooltip content={_("Administrative access is required to install Postfix")}>{installButton}</Tooltip>
                         : installButton}

@@ -39,6 +39,14 @@
   limited-access sessions on disposable systems.
 - Verify Postfix detection on a host where Postfix is already installed and against
   the PackageKit backend on Debian or Ubuntu.
+- **SMTP form verified on Fedora 45:** the actual primary instance loaded correctly.
+  Simulated responses covered instance switching, unnamed and disabled instances,
+  unsupported settings, discovery and read errors, and stale results.
+- Verify SMTP form loading with real registered secondary instances, including unnamed
+  and disabled instances, on disposable systems. Check older Postfix versions and
+  RHEL, Debian, and Ubuntu, including limited-access read permissions.
+- Verify form handling against real deployments with advanced relay routing, TLS policy
+  maps, and legacy TLS settings. Per-service overrides are not displayed by this form.
 - Verify residual Postfix detection with real empty, non-empty, and inaccessible files in
   disposable Fedora, RHEL, Debian, and Ubuntu test environments; check `fsinfo` support
   on older bridges.

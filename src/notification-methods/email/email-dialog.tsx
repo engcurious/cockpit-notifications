@@ -14,8 +14,9 @@ import { Postfix } from './postfix/postfix.jsx';
 
 const _ = cockpit.gettext;
 
-export const EmailDialog = ({ onInstallPostfix, installationError }: {
+export const EmailDialog = ({ onInstallPostfix, onConfigurePostfix, installationError }: {
     onInstallPostfix: () => void;
+    onConfigurePostfix: () => void;
     installationError: boolean;
 }) => {
     const { close: handleClose } = useDialogs();
@@ -36,7 +37,7 @@ export const EmailDialog = ({ onInstallPostfix, installationError }: {
                         <Alert variant="danger" isInline title={_("Unable to open the software installation dialog")} />}
                     <Title headingLevel="h2" size="lg">{_("Delivery providers")}</Title>
                     <Stack component="ul" role="list" hasGutter>
-                        <Postfix onInstall={onInstallPostfix} />
+                        <Postfix onInstall={onInstallPostfix} onConfigure={onConfigurePostfix} />
                     </Stack>
                 </Stack>
             </ModalBody>

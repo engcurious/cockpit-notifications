@@ -13,6 +13,7 @@ import { superuser } from 'superuser';
 
 import { EmailDialog } from './email-dialog.jsx';
 import { postfixPackage } from './postfix/postfix.jsx';
+import { PostfixSmtpDialog } from './postfix/smtp-dialog.jsx';
 
 const _ = cockpit.gettext;
 
@@ -22,7 +23,25 @@ export const Email = () => {
     const installing = useRef(false);
 
     function showEmailDialog(installationError = false) {
-        Dialogs.show(<EmailDialog onInstallPostfix={installPostfix} installationError={installationError} />);
+        Dialogs.show(
+            <EmailDialog
+                onInstallPostfix={installPostfix}
+                installationError={installationError}
+                onConfigurePostfix={() => {
+                    Dialogs.close();
+                    Dialogs.show(
+                        <PostfixSmtpDialog
+                            onCancel={() => {
+                                // Give the new Email focus trap the page opener as its return target.
+                                flushSync(() => Dialogs.close());
+                                opener.current?.focus();
+                                showEmailDialog(installationError);
+                            }}
+                        />
+                    );
+                }}
+            />
+        );
     }
 
     async function installPostfix() {

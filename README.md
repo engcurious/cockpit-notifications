@@ -10,8 +10,14 @@ When Postfix is missing, **Install** is available with Cockpit administrative ac
 It replaces the Email dialog with Cockpit's standard software installation dialog, which
 handles confirmation, dependencies, progress, and installation errors. After installation
 or cancellation, the Email dialog reopens and checks the package status again.
-**Configure** remains disabled. The app does not edit Postfix configuration or manage
-its service; normal distribution-specific package installation behavior still applies.
+
+When Postfix is installed, **Configure** opens the SMTP form with the primary instance
+selected. The selector includes registered secondary instances, even if unnamed or
+disabled for multi-instance operation. The form reads instance-wide settings using
+unprivileged Postfix commands and flags settings it cannot represent instead of
+approximating them. It does not show per-service overrides or read existing credentials.
+**Save**, **Username**, and **Password** are disabled. The app does not edit Postfix
+configuration or manage its service; normal package installation behavior still applies.
 
 When Postfix is not installed, the dialog reports the path of the first non-empty
 regular file it finds, checking `/etc/postfix/main.cf` before `/etc/postfix/main.cf.rpmsave`.

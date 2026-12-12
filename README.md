@@ -1,46 +1,90 @@
-# cockpit-notifications
-A Cockpit module for managing system-wide notification methods and native Linux service notifications.
+# Cockpit Notifications
 
-Under **Methods**, select **Configure** next to Email to open the **Email** page. It lists
-Postfix as the only delivery provider and checks whether it is installed on the managed
-system each time the page opens. The check uses Cockpit's shared package
-manager, which selects the available backend. If the package manager is unavailable or
-reports a query error, the page shows that the installation status could not be determined.
-When Postfix is missing, **Install** is available with Cockpit administrative access.
-Cockpit's standard software installation dialog handles confirmation, dependencies,
-progress, and installation errors. The Email page stays open and checks the package
-status again after the installer closes.
+An open-source [Cockpit](https://cockpit-project.org/) application for managing Linux system notifications through a single interface, using native Linux services and configuration files.
 
-When Postfix is installed, **Configure** opens the **Postfix** page. The primary instance
-is identified in the order reported by `postmulti -l -a`, followed by registered secondary
-instances, even if unnamed or disabled for multi-instance operation. Unnamed instances
-are listed by their configuration directory. Select an instance to open its SMTP settings.
-Use the breadcrumbs or browser history to navigate between pages. Instance pages can
-be bookmarked and reloaded; if an instance is no longer registered, the page reports
-that it is unavailable.
+## Features
 
-With Cockpit administrative access, **Create instance** adds a named, disabled
-secondary instance using `postmulti` and its stock configuration. If multi-instance
-support has not been initialized, the dialog asks for explicit consent to update the
-primary's settings. Creation requires unused configuration, queue, and data paths;
-it does not import an existing instance. On SELinux systems the application uses
-`restorecon` on the new directories. It refreshes discovery after each attempt and
-reports incomplete creation or labeling without trying to undo native changes.
-Avoid running another Postfix instance-management operation at the same time.
+- Detect and install Postfix, including detection of leftover configuration files.
+- Discover primary and secondary Postfix instances.
+- Create disabled secondary instances, with multi-instance initialization and SELinux labeling where needed.
+- View SMTP relay, encryption, and authentication settings.
 
-The SMTP form reads instance-wide settings using
-unprivileged Postfix commands and flags settings it cannot represent instead of
-approximating them. It distinguishes required encryption from certificate verification
-and identifies the active Postfix name-matching policy (`verify` or `secure`). It does
-not show per-service overrides or read existing credentials. Postfix instances are shared
-with other applications. **Save**, **Username**, and **Password** are disabled.
-The app does not enable instances or start, stop, or reload the Postfix service.
-Normal distribution-specific package installation behavior still applies.
+## Usage
 
-When Postfix is not installed, the Email page reports the path of the first non-empty
-regular file it finds, checking `/etc/postfix/main.cf` before `/etc/postfix/main.cf.rpmsave`.
-The check uses file metadata only; it does not read or validate the contents. The page
-reports filesystem errors separately. This check requires a Cockpit bridge with `fsinfo` support.
+### Notifications
 
-**Sources** lists Software RAID (mdadm), Disk health (smartd), and Automatic updates.
-Their **Configure** buttons remain disabled.
+The main page contains two sections:
+
+- **Methods** — configure notification delivery methods.
+- **Sources** — configure native Linux notification sources.
+
+### Methods
+
+#### Email
+
+Select **Configure** next to Email to view available email delivery providers.
+
+##### Postfix
+
+The application automatically detects whether Postfix is installed.
+
+- **Install** — opens Cockpit's native package installation dialog. Requires administrative access.
+- **Configure** — opens the Postfix instances page.
+
+If Postfix is not installed but configuration files remain on the system, the application displays their location.
+
+##### Postfix instances
+
+Lists the primary instance and all registered secondary instances, including disabled and unnamed instances.
+
+**Create instance**
+
+Opens a dialog for creating a new secondary Postfix instance.
+
+- **Instance name** — specifies the name of the new instance with the required `postfix-` prefix.
+- **Initialize multi-instance support on the primary** — displayed only when initialization is required.
+- **Create** — creates and registers the instance.
+- **Cancel** — closes the dialog without making changes.
+
+New instances remain disabled. Existing configurations are preserved, and SELinux labeling is applied where required.
+
+##### Instance configuration
+
+Select an instance to view its SMTP settings:
+
+- SMTP server and port.
+- Encryption and certificate verification.
+- SMTP authentication status.
+
+Settings are currently read-only. Existing credentials are not read or displayed.
+
+### Sources
+
+The following notification sources are listed but cannot yet be configured:
+
+- Software RAID (mdadm)
+- Disk health (smartd)
+- Automatic updates
+
+## Development status
+
+The application is under active development and has been tested on Fedora 45 with Cockpit 374.
+
+SMTP configuration changes, service management, test email delivery, and notification sources are not yet implemented. See [TODO.md](TODO.md) for outstanding work.
+
+## Development
+
+With Cockpit and the [Starter Kit](https://github.com/cockpit-project/starter-kit) build prerequisites installed:
+
+```sh
+git clone https://github.com/engcurious/cockpit-notifications.git
+cd cockpit-notifications
+make
+make devel-install
+```
+
+Open **Notifications** in Cockpit. Run `make codecheck` to check the code.
+
+## License
+
+LGPL-2.1

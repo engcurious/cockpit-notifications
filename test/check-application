@@ -12,12 +12,17 @@ import testlib
 # way that influences other tests.
 @testlib.nondestructive
 class TestApplication(testlib.MachineCase):
-    def check_row(self, row, label, configure):
+    def check_row(self, row, label, configure, *, disabled=True):
         b = self.browser
-        action = f"{row} button:disabled"
+        state = "disabled" if disabled else "enabled"
+        action = f"{row} button:{state}"
         b.wait_text(f"{row} strong", label)
         b.wait_visible(f"{row} > :first-child > svg")
         b.wait_text(action, configure)
+        self.check_action_alignment(row, action)
+
+    def check_action_alignment(self, row, action):
+        b = self.browser
         right_gap = b.call_js_func(
             "((row, action) => ph_find(row).getBoundingClientRect().right"
             " - ph_find(action).getBoundingClientRect().right)",
@@ -33,11 +38,38 @@ class TestApplication(testlib.MachineCase):
         b.wait_text("main > section:first-of-type h1", heading)
         b.wait_count(".pf-v6-c-card", 2)
         b.wait_text(f"{methods_card} h2", methods)
-        self.check_row(f"{methods_card} ul > li:first-child", email, configure)
+        self.check_row(f"{methods_card} ul > li:first-child", email, configure, disabled=False)
         b.wait_text(f"{sources_card} h2", sources)
         b.wait_count(source_rows, len(source_labels))
         for index, label in enumerate(source_labels, start=1):
             self.check_row(f"{source_rows}:nth-child({index})", label, configure)
+
+    def check_email_dialog(self, title, providers, configure, close):
+        b = self.browser
+        opener = "#email-configure"
+        dialog = "#email-configuration-dialog[role=dialog]"
+        provider = f"{dialog} ul > li"
+        provider_action = f"{provider} button:disabled"
+        footer_actions = f"{dialog} footer button"
+
+        b.click(opener)
+        b.wait_text(f"{dialog} h1", title)
+        b.wait_text(f"{dialog} h2", providers)
+        b.wait_count(provider, 1)
+        b.wait_text(f"{provider} strong", "Postfix")
+        b.wait_text(provider_action, configure)
+        self.check_action_alignment(provider, provider_action)
+        b.wait_count(footer_actions, 1)
+        b.wait_text(footer_actions, close)
+        b.click(footer_actions)
+        b.wait_not_present(dialog)
+
+        b.focus(opener)
+        b.key("Enter")
+        b.wait_visible(dialog)
+        b.key("Escape")
+        b.wait_not_present(dialog)
+        b.wait_visible(f"{opener}:focus")
 
     def testBasic(self):
         b = self.browser
@@ -45,6 +77,7 @@ class TestApplication(testlib.MachineCase):
         self.login_and_go("/notifications")
         self.check_page("Notifications", "Methods", "Sources", "Email", "Configure",
                         ("Software RAID (mdadm)", "Disk health (smartd)", "Automatic updates"))
+        self.check_email_dialog("Email configuration", "Delivery providers", "Configure", "Close")
 
         b.switch_to_top()
         b.wait_text("#host-apps a[href='/notifications']", "Notifications")
@@ -65,6 +98,7 @@ class TestApplication(testlib.MachineCase):
         b.enter_page("/notifications")
         self.check_page("Benachrichtigungen", "Methoden", "Quellen", "E-Mail", "Konfigurieren",
                         ("Software-RAID (mdadm)", "Laufwerkszustand (smartd)", "Automatische Updates"))
+        self.check_email_dialog("E-Mail-Konfiguration", "Versandanbieter", "Konfigurieren", "Schließen")
         self.assertEqual(b.call_js_func("ph_text", "head title"), "Cockpit-Benachrichtigungen")
 
 

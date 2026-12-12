@@ -39,14 +39,27 @@ msgstr "Benachrichtigungen"
 msgid "Methods"
 msgstr "Methoden"
 
-#: src/notification-methods/email/email.tsx:17
+#: src/notification-methods/email/email.tsx:22
 msgid "Email"
 msgstr "E-Mail"
 
-#: src/notification-methods/email/email.tsx:21
+#: src/notification-methods/email/email.tsx:31
+#: src/notification-methods/email/postfix/postfix.tsx:16
 #: src/notification-sources/source-row.tsx:24
 msgid "Configure"
 msgstr "Konfigurieren"
+
+#: src/notification-methods/email/email-dialog.tsx:28
+msgid "Email configuration"
+msgstr "E-Mail-Konfiguration"
+
+#: src/notification-methods/email/email-dialog.tsx:31
+msgid "Delivery providers"
+msgstr "Versandanbieter"
+
+#: src/notification-methods/email/email-dialog.tsx:38
+msgid "Close"
+msgstr "Schließen"
 
 #: src/notification-sources/notification-sources.tsx:18
 msgid "Sources"

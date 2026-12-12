@@ -6,10 +6,15 @@ import { Flex, FlexItem } from '@patternfly/react-core/dist/esm/layouts/Flex/ind
 import { EnvelopeIcon } from '@patternfly/react-icons/dist/esm/icons/envelope-icon.js';
 
 import cockpit from 'cockpit';
+import { useDialogs } from 'dialogs.jsx';
+
+import { EmailDialog } from './email-dialog.jsx';
 
 const _ = cockpit.gettext;
 
 export const Email = () => {
+    const Dialogs = useDialogs();
+
     return (
         <Flex component="li" alignItems={{ default: 'alignItemsCenter' }} gap={{ default: 'gapSm' }}>
             <Flex alignItems={{ default: 'alignItemsCenter' }} gap={{ default: 'gapSm' }}>
@@ -17,8 +22,14 @@ export const Email = () => {
                 <strong>{_("Email")}</strong>
             </Flex>
             <FlexItem align={{ default: 'alignRight' }}>
-                {/* Keep configuration disabled until Email supports a delivery provider. */}
-                <Button variant="secondary" isDisabled>{_("Configure")}</Button>
+                <Button
+                    id="email-configure"
+                    variant="secondary"
+                    aria-haspopup="dialog"
+                    onClick={() => Dialogs.show(<EmailDialog />)}
+                >
+                    {_("Configure")}
+                </Button>
             </FlexItem>
         </Flex>
     );

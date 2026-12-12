@@ -44,9 +44,22 @@ msgid "Email"
 msgstr "E-Mail"
 
 #: src/notification-methods/email/email.tsx:21
+#: src/notification-sources/source-row.tsx:24
 msgid "Configure"
 msgstr "Konfigurieren"
 
-#: src/notification-sources/notification-sources.tsx:13
+#: src/notification-sources/notification-sources.tsx:18
 msgid "Notification sources"
 msgstr "Benachrichtigungsquellen"
+
+#: src/notification-sources/software-raid/software-raid.tsx:13
+msgid "Software RAID (mdadm)"
+msgstr "Software-RAID (mdadm)"
+
+#: src/notification-sources/disk-health/disk-health.tsx:13
+msgid "Disk health (smartd)"
+msgstr "Laufwerkszustand (smartd)"
+
+#: src/notification-sources/automatic-updates/automatic-updates.tsx:13
+msgid "Automatic updates"
+msgstr "Automatische Updates"

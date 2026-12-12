@@ -1,5 +1,5 @@
 # cockpit-notifications
 A Cockpit module for managing system-wide notification methods and native Linux service notifications.
 
-Email appears under **Notification methods**, but cannot be configured yet.
-The **Notification sources** card remains empty.
+**Notification methods** lists Email. **Notification sources** lists Software RAID
+(mdadm), Disk health (smartd), and Automatic updates. Configuration is not yet available.

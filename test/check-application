@@ -12,32 +12,39 @@ import testlib
 # way that influences other tests.
 @testlib.nondestructive
 class TestApplication(testlib.MachineCase):
-    def check_page(self, heading, methods, sources, email, configure):
+    def check_row(self, row, label, configure):
         b = self.browser
-        cards = "main > section:nth-of-type(2) .pf-v6-c-card"
-        methods_card = f"{cards}:nth-of-type(1)"
-        sources_card = f"{cards}:nth-of-type(2)"
-        first_method = f"{methods_card} ul > li:first-child"
-        action = f"{first_method} button:disabled"
-        b.wait_text("main > section:first-of-type h1", heading)
-        b.wait_count(".pf-v6-c-card", 2)
-        b.wait_text(f"{methods_card} h2", methods)
-        b.wait_text(f"{first_method} strong", email)
-        b.wait_visible(f"{first_method} svg")
+        action = f"{row} button:disabled"
+        b.wait_text(f"{row} strong", label)
+        b.wait_visible(f"{row} > :first-child > svg")
         b.wait_text(action, configure)
         right_gap = b.call_js_func(
             "((row, action) => ph_find(row).getBoundingClientRect().right"
             " - ph_find(action).getBoundingClientRect().right)",
-            first_method, action)
+            row, action)
         self.assertAlmostEqual(right_gap, 0, delta=1)
+
+    def check_page(self, heading, methods, sources, email, configure, source_labels):
+        b = self.browser
+        cards = "main > section:nth-of-type(2) .pf-v6-c-card"
+        methods_card = f"{cards}:nth-of-type(1)"
+        sources_card = f"{cards}:nth-of-type(2)"
+        source_rows = f"{sources_card} ul > li"
+        b.wait_text("main > section:first-of-type h1", heading)
+        b.wait_count(".pf-v6-c-card", 2)
+        b.wait_text(f"{methods_card} h2", methods)
+        self.check_row(f"{methods_card} ul > li:first-child", email, configure)
         b.wait_text(f"{sources_card} h2", sources)
-        b.wait_not_present(f"{sources_card} > :not(.pf-v6-c-card__title)")
+        b.wait_count(source_rows, len(source_labels))
+        for index, label in enumerate(source_labels, start=1):
+            self.check_row(f"{source_rows}:nth-child({index})", label, configure)
 
     def testBasic(self):
         b = self.browser
 
         self.login_and_go("/notifications")
-        self.check_page("Notifications", "Notification methods", "Notification sources", "Email", "Configure")
+        self.check_page("Notifications", "Notification methods", "Notification sources", "Email", "Configure",
+                        ("Software RAID (mdadm)", "Disk health (smartd)", "Automatic updates"))
 
         b.switch_to_top()
         b.wait_text("#host-apps a[href='/notifications']", "Notifications")
@@ -57,7 +64,8 @@ class TestApplication(testlib.MachineCase):
         b.go("/notifications")
         b.enter_page("/notifications")
         self.check_page("Benachrichtigungen", "Benachrichtigungsmethoden", "Benachrichtigungsquellen",
-                        "E-Mail", "Konfigurieren")
+                        "E-Mail", "Konfigurieren",
+                        ("Software-RAID (mdadm)", "Laufwerkszustand (smartd)", "Automatische Updates"))
         self.assertEqual(b.call_js_func("ph_text", "head title"), "Cockpit-Benachrichtigungen")
 
 

@@ -31,14 +31,22 @@ msgstr "Die Benutzeroberfläche bietet zunächst Bereiche für Benachrichtigungs
 msgid "Cockpit Notifications contributors"
 msgstr "Mitwirkende an Cockpit-Benachrichtigungen"
 
-#: src/app.tsx:22 src/manifest.json:0
+#: src/app.tsx:23 src/manifest.json:0
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: src/app.tsx:24
+#: src/notification-methods/notification-methods.tsx:16
 msgid "Notification methods"
 msgstr "Benachrichtigungsmethoden"
 
-#: src/app.tsx:27
+#: src/notification-methods/email/email.tsx:15
+msgid "Email"
+msgstr "E-Mail"
+
+#: src/notification-methods/email/email.tsx:18
+msgid "Configure"
+msgstr "Konfigurieren"
+
+#: src/notification-sources/notification-sources.tsx:13
 msgid "Notification sources"
 msgstr "Benachrichtigungsquellen"

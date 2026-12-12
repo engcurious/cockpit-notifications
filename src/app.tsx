@@ -5,12 +5,14 @@
  */
 
 import React from 'react';
-import { Card, CardTitle } from "@patternfly/react-core/dist/esm/components/Card/index.js";
 import { Page, PageSection } from '@patternfly/react-core/dist/esm/components/Page/index.js';
 import { Title } from '@patternfly/react-core/dist/esm/components/Title/index.js';
 import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 
 import cockpit from 'cockpit';
+
+import { NotificationMethods } from './notification-methods/notification-methods.jsx';
+import { NotificationSources } from './notification-sources/notification-sources.jsx';
 
 const _ = cockpit.gettext;
 
@@ -22,12 +24,8 @@ export const Application = () => {
             </PageSection>
             <PageSection hasBodyWrapper={false}>
                 <Stack hasGutter>
-                    <Card>
-                        <CardTitle component="h2">{_("Notification methods")}</CardTitle>
-                    </Card>
-                    <Card>
-                        <CardTitle component="h2">{_("Notification sources")}</CardTitle>
-                    </Card>
+                    <NotificationMethods />
+                    <NotificationSources />
                 </Stack>
             </PageSection>
         </Page>

@@ -354,6 +354,7 @@ class TestApplication(testlib.MachineCase):
             (() => {
                 const spawn = cockpit.spawn;
                 window.smtpReads = {};
+                window.postmultiCalls = [];
                 const defaults = {
                     relayhost: "", transport_maps: "", default_transport: "smtp", relay_transport: "relay",
                     sender_dependent_relayhost_maps: "", sender_dependent_default_transport_maps: "",
@@ -365,6 +366,8 @@ class TestApplication(testlib.MachineCase):
                 cockpit.spawn = (args, options) => {
                     if (!["/usr/sbin/postmulti", "/usr/sbin/postconf"].includes(args[0]))
                         return spawn(args, options);
+                    if (args[0] === "/usr/sbin/postmulti")
+                        window.postmultiCalls.push(args.slice(1));
                     const deferred = cockpit.defer();
                     queueMicrotask(() => {
                         if (options.superuser || options.shell) {
@@ -373,10 +376,8 @@ class TestApplication(testlib.MachineCase):
                             if (window.failPostmulti)
                                 deferred.reject(new Error("Simulated discovery failure"));
                             else
-                                deferred.resolve("- - n /var/test/unnamed instance\\npostfix-main - y /var/test/main\\n"
+                                deferred.resolve("postfix-main - y /var/test/main\\n- - n /var/test/unnamed instance\\n"
                                                  + "postfix-relay - y /var/test/relay\\n");
-                        } else if (args.join(" ") === "/usr/sbin/postmulti -l -i -") {
-                            deferred.resolve("postfix-main - y /var/test/main\\n");
                         } else if (args[1] === "-c" && args.slice(3).every(key => Object.hasOwn(defaults, key))) {
                             window.smtpReads[args[2]] = overrides => {
                                 delete window.smtpReads[args[2]];
@@ -423,6 +424,8 @@ class TestApplication(testlib.MachineCase):
         b.wait_not_present(email)
         b.wait_count("[role=dialog]", 1)
         b.wait_val(selector, primary)
+        self.assertEqual(b.call_js_func("ph_text", f"{selector} option:checked"), "Primary instance (postfix-main)")
+        self.assertEqual(b.eval_js("window.postmultiCalls"), [["-l", "-a"]])
         b.wait_text(f"{dialog} [role=status]", "Reading Postfix SMTP settings…")
         finish_read(primary, {})
         b.wait_val(server, "")

@@ -24,23 +24,18 @@ function parseInstances(output: string) {
 
 export function discoverInstances() {
     const listing = cockpit.spawn([postmulti, "-l", "-a"], options);
-    // "-" selects the primary even if it has a name or is not the first result.
-    const primaryListing = cockpit.spawn([postmulti, "-l", "-i", "-"], options);
-    const result = Promise.all([listing, primaryListing]).then(([output, primaryOutput]) => {
+    const result = Promise.resolve(listing).then(output => {
         const instances = parseInstances(output);
-        const [primary, ...other] = parseInstances(primaryOutput);
-        const directories = new Set(instances.map(instance => instance.directory));
-        if (other.length || directories.size !== instances.length || !directories.has(primary.directory))
-            throw new Error("Inconsistent Postfix instance listings");
-        return { instances, primary: primary.directory };
+        if (new Set(instances.map(instance => instance.directory)).size !== instances.length)
+            throw new Error("Duplicate Postfix configuration directories");
+        // MULTI_INSTANCE_README.html#list: list output is in startup order, primary first.
+        return { instances, primary: instances[0].directory };
     });
     return {
         result,
         cancel: () => {
-            for (const process of [listing, primaryListing]) {
-                if (process.state() === "pending")
-                    process.close("cancelled");
-            }
+            if (listing.state() === "pending")
+                listing.close("cancelled");
         },
     };
 }

@@ -414,7 +414,7 @@ class TestApplication(testlib.MachineCase):
         b.wait_in_text(status, "Discovering Postfix instances…")
         b.wait_js_cond("typeof window.finishPostmulti === 'function'")
         b.eval_js("window.deferPostmulti = false; window.finishPostmulti()")
-        b.wait_text("main button:disabled", "Create instance")
+        b.wait_text("main button[aria-haspopup=dialog]", "Create instance")
         b.wait_count(f"{instances} a", 3)
         link = f"{instances} a[href='{instance_route(primary)}']"
         b.wait_text(link, "Primary instance (postfix-main)")

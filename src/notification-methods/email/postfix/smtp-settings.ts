@@ -3,42 +3,12 @@
 import cockpit from 'cockpit';
 
 const options = { environ: ["LC_ALL=C"], err: "ignore" } satisfies cockpit.SpawnOptions;
-const postmulti = "/usr/sbin/postmulti";
 const parameters = [
     "relayhost", "transport_maps", "default_transport", "relay_transport", "sender_dependent_relayhost_maps",
     "sender_dependent_default_transport_maps", "smtp_fallback_relay", "fallback_relay",
     "smtp_tls_security_level", "smtp_tls_wrappermode", "smtp_use_tls", "smtp_enforce_tls", "smtp_tls_policy_maps", "smtp_tls_per_site",
     "smtp_sasl_auth_enable", "smtp_sender_dependent_authentication",
 ] as const;
-
-function parseInstances(output: string) {
-    const lines = output.trimEnd().split("\n");
-    return lines.map(line => {
-        // The directory is the last column and can contain spaces.
-        const match = /^(\S+)\s+\S+\s+[yn]\s+(\/.*)$/.exec(line);
-        if (!match)
-            throw new Error("Unexpected Postfix instance listing");
-        return { name: match[1], directory: match[2] };
-    });
-}
-
-export function discoverInstances() {
-    const listing = cockpit.spawn([postmulti, "-l", "-a"], options);
-    const result = Promise.resolve(listing).then(output => {
-        const instances = parseInstances(output);
-        if (new Set(instances.map(instance => instance.directory)).size !== instances.length)
-            throw new Error("Duplicate Postfix configuration directories");
-        // MULTI_INSTANCE_README.html#list: list output is in startup order, primary first.
-        return { instances, primary: instances[0].directory };
-    });
-    return {
-        result,
-        cancel: () => {
-            if (listing.state() === "pending")
-                listing.close("cancelled");
-        },
-    };
-}
 
 function parseSettings(output: string) {
     const lines = output.split("\n");

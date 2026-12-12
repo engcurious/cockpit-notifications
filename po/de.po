@@ -209,6 +209,163 @@ msgstr "SMTP-Authentifizierung verwenden"
 msgid "Create instance"
 msgstr "Instanz erstellen"
 
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Create Postfix instance"
+msgstr "Postfix-Instanz erstellen"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Instance name"
+msgstr "Instanzname"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "The name starts with postfix-. The new instance will remain disabled."
+msgstr "Der Name beginnt mit postfix-. Die neue Instanz bleibt deaktiviert."
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Initialize multi-instance support on the primary"
+msgstr "Unterstützung für mehrere Instanzen in der primären Instanz initialisieren"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "This changes the primary's multi-instance settings but does not start or reload Postfix."
+msgstr "Dies ändert die Einstellungen der primären Instanz für den Betrieb mehrerer Instanzen, ohne Postfix zu starten oder neu zu laden."
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Checking multi-instance settings…"
+msgstr "Einstellungen für mehrere Instanzen werden geprüft…"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Unable to read Postfix multi-instance settings"
+msgstr "Postfix-Einstellungen für mehrere Instanzen konnten nicht gelesen werden"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Administrative access is required to create a Postfix instance"
+msgstr "Zum Erstellen einer Postfix-Instanz ist administrativer Zugriff erforderlich"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Unable to refresh Postfix instances"
+msgstr "Die Liste der Postfix-Instanzen konnte nicht aktualisiert werden"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Instance created; SELinux labeling could not be verified"
+msgstr "Instanz erstellt; SELinux-Kontexte konnten nicht überprüft werden"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Created $0"
+msgstr "$0 wurde erstellt"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Creating…"
+msgstr "Wird erstellt…"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Create"
+msgstr "Erstellen"
+
+#: src/notification-methods/email/postfix/create-instance-dialog.tsx
+msgid "Close"
+msgstr "Schließen"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Updating Postfix instances…"
+msgstr "Postfix-Instanzen werden aktualisiert…"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Retry discovery"
+msgstr "Erneut nach Instanzen suchen"
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Postfix did not report all required settings."
+msgstr "Postfix hat nicht alle erforderlichen Einstellungen gemeldet."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "The primary has an existing or inconsistent multi-instance configuration. Review it outside this dialog."
+msgstr "Die primäre Instanz hat eine bestehende oder widersprüchliche Konfiguration für mehrere Instanzen. Prüfen Sie diese außerhalb dieses Dialogs."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Enter an instance name."
+msgstr "Geben Sie einen Instanznamen ein."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Use lowercase letters, digits, or hyphens, starting with a letter or digit."
+msgstr "Verwenden Sie Kleinbuchstaben, Ziffern oder Bindestriche. Beginnen Sie mit einem Buchstaben oder einer Ziffer."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Unable to resolve the Postfix directory paths."
+msgstr "Die Postfix-Verzeichnispfade konnten nicht aufgelöst werden."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Unable to inspect $0."
+msgstr "$0 konnte nicht geprüft werden."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "The path $0 already exists."
+msgstr "Der Pfad $0 ist bereits vorhanden."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "The primary uses directory paths that cannot be used for automatic instance creation."
+msgstr "Die primäre Instanz verwendet Verzeichnispfade, mit denen Instanzen nicht automatisch erstellt werden können."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "The path $0 overlaps another Postfix directory."
+msgstr "Der Pfad $0 überschneidet sich mit einem anderen Postfix-Verzeichnis."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Administrative access is required."
+msgstr "Administrativer Zugriff ist erforderlich."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "See the system journal for details."
+msgstr "Weitere Einzelheiten finden Sie im Systemjournal."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Unable to determine whether SELinux is enabled."
+msgstr "Es konnte nicht ermittelt werden, ob SELinux aktiviert ist."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Postfix reported different directories than expected."
+msgstr "Postfix hat andere Verzeichnisse als erwartet gemeldet."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "The new Postfix directory paths could not be verified."
+msgstr "Die neuen Postfix-Verzeichnispfade konnten nicht überprüft werden."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "The restorecon command is not available."
+msgstr "Der Befehl restorecon ist nicht verfügbar."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "The primary Postfix instance changed. Reopen the dialog to try again."
+msgstr "Die primäre Postfix-Instanz hat sich geändert. Öffnen Sie den Dialog erneut, um es noch einmal zu versuchen."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "This instance name already exists."
+msgstr "Dieser Instanzname ist bereits vorhanden."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Unable to initialize Postfix multi-instance support"
+msgstr "Die Postfix-Unterstützung für mehrere Instanzen konnte nicht initialisiert werden"
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Unable to confirm Postfix instance creation"
+msgstr "Die Erstellung der Postfix-Instanz konnte nicht bestätigt werden"
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Unable to create Postfix instance"
+msgstr "Die Postfix-Instanz konnte nicht erstellt werden"
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Multi-instance support was initialized and remains enabled."
+msgstr "Die Unterstützung für mehrere Instanzen wurde initialisiert und bleibt aktiviert."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Postfix may have left changes. Review the instance list and these directories before trying again: $0."
+msgstr "Postfix hat möglicherweise Änderungen vorgenommen. Prüfen Sie vor einem erneuten Versuch die Instanzliste und diese Verzeichnisse: $0."
+
+#: src/notification-methods/email/postfix/postfix-instances.ts
+msgid "Postfix finished creating the instance, but its registration as a disabled instance could not be verified."
+msgstr "Postfix hat die Instanz erstellt, aber ihre Registrierung als deaktivierte Instanz konnte nicht bestätigt werden."
+
 #: src/notification-methods/email/postfix/smtp-configuration.tsx
 msgid "Changing an existing Postfix instance may affect other applications that use it."
 msgstr "Änderungen an einer bestehenden Postfix-Instanz können sich auf andere Anwendungen auswirken, die sie verwenden."

@@ -31,6 +31,10 @@ function subscribeToSuperuser(callback: () => void) {
     return () => superuser.removeEventListener("changed", callback);
 }
 
+export function useAdministrativeAccess() {
+    return useSyncExternalStore(subscribeToSuperuser, () => superuser.allowed);
+}
+
 async function isNonEmptyFile(path: string) {
     try {
         const { type, size } = await fsinfo(path, ["type", "size"]);
@@ -53,7 +57,7 @@ export const Postfix = () => {
     const [configuration, setConfiguration] = useState<ConfigurationStatus | null>(null);
     const [installation, setInstallation] = useState(pendingInstall);
     const [installationError, setInstallationError] = useState(false);
-    const administrativeAccess = useSyncExternalStore(subscribeToSuperuser, () => superuser.allowed);
+    const administrativeAccess = useAdministrativeAccess();
     const restricted = administrativeAccess === false;
     const statusText = {
         checking: _("Checking installation…"),

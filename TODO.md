@@ -4,7 +4,7 @@
 
 ### Email — Postfix
 
-- Investigate and implement native `postmulti` instance creation, registration, permissions, and systemd integration. Instance discovery is implemented.
+- Investigate systemd integration and instance activation separately. Native discovery and creation of disabled instances are implemented.
 - Implement native SMTP credential management, configuration validation and saving, service management, and test email delivery incrementally.
 
 ### Notification sources
@@ -24,6 +24,8 @@
 
 - Establish a tested distribution and version matrix, including older Postfix and Cockpit/bridge versions; document minimum supported versions and update the current Cockpit 137 manifest requirement.
 - Verify `/usr/sbin/postmulti` and `/usr/sbin/postconf` on supported distributions. Fedora 45 paths are confirmed; Debian/Ubuntu package lists are not runtime verification. Review stderr handling without exposing sensitive values.
+- Verify create preflight against older Cockpit bridges (`fsinfo` with `follow: false`) and other distributions' `realpath` options and Postfix package prototypes.
+- Verify scoped SELinux relabeling on other enabled and permissive systems, missing-tool and relabel failure handling, and policy for nonstandard paths. Correct labels alone do not establish that a secondary can run under enforcing SELinux.
 - Recheck invalid percent escapes in deep links after updating Cockpit. Cockpit 374's shell can reject these before the app opens.
 - Track Fedora Postfix queue-directory packaging issue [#2587704](https://bugzilla.redhat.com/show_bug.cgi?id=2587704) and verify data-directory creation on first service start on a disposable system.
 
@@ -37,6 +39,7 @@
 - Verify real cancellation where supported, transaction errors, and limited-access sessions on disposable systems.
 - Repeat the installer flow after this refactor in an authenticated administrative session on a disposable system; the current refactor exercised it with a simulated privilege response and package daemon.
 - Verify real unnamed instances and repeat named/disabled instance navigation and limited-access reads on other distributions.
+- Verify first-time initialization end to end through Cockpit on a disposable uninitialized host under enforcing SELinux. The VM's live primary was not reset; first-time native creation was verified against a disposable configuration and the consent UI was exercised with simulated responses.
 - Verify advanced relay routing, TLS policy maps, verified STARTTLS, implicit TLS, and legacy TLS settings. Per-service overrides remain out of scope.
 - Verify real empty, non-empty, and inaccessible residual configuration files, including older bridges' `fsinfo` support.
 - Complete light and dark theme verification, including installer and warning/error states.
@@ -50,6 +53,9 @@
 - Page refactor, Fedora 45 / Cockpit 374: verified light and dark rendering of all four pages, breadcrumbs and keyboard focus, browser history, direct links, refresh, unknown routes, and unavailable instances. Real limited-access reads displayed the installed primary and both registered disabled secondary instances.
 - Live browser simulations covered installer cancellation, failure, successful refresh and history navigation, limited-access installation restrictions, residual-file fallback and errors, discovery and SMTP loading and errors, unnamed instances, stale reads, and unsupported TLS. No package transaction or Postfix, SELinux, or service-state change was made.
 - Page-refactor build, code checks, application type check, and German catalog validation passed. The Cockpit browser suite still could not start without `aiohttp`.
+- Create instance, Fedora 45 / Cockpit 374: created `postfix-notifications-modal-verify` through Cockpit on the initialized host. Verified disabled registration, refreshed discovery, details navigation, keyboard focus, invalid and duplicate names, and a clean scoped `restorecon` dry run. Existing secondary configuration files and the primary `master.cf` were unchanged; the primary `main.cf` gained only the registration. Postfix remained inactive and disabled.
+- Disposable namespace, Fedora 45 / Postfix 3.11.7: first-time initialization and creation ran through the app's operation against native Postfix with no live configuration changes. Predicted paths matched native results for nonstandard queue/data layouts, trailing slashes, and symlinked parent and leaf paths. Verified that missing consent and an occupied dangling symlink prevented writes. SELinux was simulated as disabled in this isolated check.
+- Live browser simulations verified one write despite repeated submission or navigation away and back, blocked Escape while writing, explicit first-time consent, cancellation before writes, a creation failure after initialization, and recovery from stale discovery.
 
 ## Build and release infrastructure
 

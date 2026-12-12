@@ -19,13 +19,22 @@ Use the breadcrumbs or browser history to navigate between pages. Instance pages
 be bookmarked and reloaded; if an instance is no longer registered, the page reports
 that it is unavailable.
 
+With Cockpit administrative access, **Create instance** adds a named, disabled
+secondary instance using `postmulti` and its stock configuration. If multi-instance
+support has not been initialized, the dialog asks for explicit consent to update the
+primary's settings. Creation requires unused configuration, queue, and data paths;
+it does not import an existing instance. On SELinux systems the application uses
+`restorecon` on the new directories. It refreshes discovery after each attempt and
+reports incomplete creation or labeling without trying to undo native changes.
+Avoid running another Postfix instance-management operation at the same time.
+
 The SMTP form reads instance-wide settings using
 unprivileged Postfix commands and flags settings it cannot represent instead of
 approximating them. It distinguishes required encryption from certificate verification
 and identifies the active Postfix name-matching policy (`verify` or `secure`). It does
 not show per-service overrides or read existing credentials. Postfix instances are shared
-with other applications. **Create instance**, **Save**, **Username**, and **Password**
-are disabled; the app does not edit Postfix configuration or manage its service.
+with other applications. **Save**, **Username**, and **Password** are disabled.
+The app does not enable instances or start, stop, or reload the Postfix service.
 Normal distribution-specific package installation behavior still applies.
 
 When Postfix is not installed, the Email page reports the path of the first non-empty

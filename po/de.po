@@ -44,7 +44,7 @@ msgid "Email"
 msgstr "E-Mail"
 
 #: src/notification-methods/email/email.tsx:31
-#: src/notification-methods/email/postfix/postfix.tsx:16
+#: src/notification-methods/email/postfix/postfix.tsx:54
 #: src/notification-sources/source-row.tsx:24
 msgid "Configure"
 msgstr "Konfigurieren"
@@ -60,6 +60,26 @@ msgstr "Versandanbieter"
 #: src/notification-methods/email/email-dialog.tsx:38
 msgid "Close"
 msgstr "Schließen"
+
+#: src/notification-methods/email/postfix/postfix.tsx:18
+msgid "Checking installation…"
+msgstr "Installationsstatus wird geprüft…"
+
+#: src/notification-methods/email/postfix/postfix.tsx:19
+msgid "Installed"
+msgstr "Installiert"
+
+#: src/notification-methods/email/postfix/postfix.tsx:20
+msgid "Not installed"
+msgstr "Nicht installiert"
+
+#: src/notification-methods/email/postfix/postfix.tsx:21
+msgid "Unable to determine installation status"
+msgstr "Installationsstatus konnte nicht ermittelt werden"
+
+#: src/notification-methods/email/postfix/postfix.tsx:54
+msgid "Install"
+msgstr "Installieren"
 
 #: src/notification-sources/notification-sources.tsx:18
 msgid "Sources"

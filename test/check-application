@@ -44,7 +44,7 @@ class TestApplication(testlib.MachineCase):
         for index, label in enumerate(source_labels, start=1):
             self.check_row(f"{source_rows}:nth-child({index})", label, configure)
 
-    def check_email_dialog(self, title, providers, configure, close):
+    def check_email_dialog(self, title, providers, close):
         b = self.browser
         opener = "#email-configure"
         dialog = "#email-configuration-dialog[role=dialog]"
@@ -57,7 +57,7 @@ class TestApplication(testlib.MachineCase):
         b.wait_text(f"{dialog} h2", providers)
         b.wait_count(provider, 1)
         b.wait_text(f"{provider} strong", "Postfix")
-        b.wait_text(provider_action, configure)
+        b.wait_visible(provider_action)
         self.check_action_alignment(provider, provider_action)
         b.wait_count(footer_actions, 1)
         b.wait_text(footer_actions, close)
@@ -77,7 +77,7 @@ class TestApplication(testlib.MachineCase):
         self.login_and_go("/notifications")
         self.check_page("Notifications", "Methods", "Sources", "Email", "Configure",
                         ("Software RAID (mdadm)", "Disk health (smartd)", "Automatic updates"))
-        self.check_email_dialog("Email configuration", "Delivery providers", "Configure", "Close")
+        self.check_email_dialog("Email configuration", "Delivery providers", "Close")
 
         b.switch_to_top()
         b.wait_text("#host-apps a[href='/notifications']", "Notifications")
@@ -98,8 +98,68 @@ class TestApplication(testlib.MachineCase):
         b.enter_page("/notifications")
         self.check_page("Benachrichtigungen", "Methoden", "Quellen", "E-Mail", "Konfigurieren",
                         ("Software-RAID (mdadm)", "Laufwerkszustand (smartd)", "Automatische Updates"))
-        self.check_email_dialog("E-Mail-Konfiguration", "Versandanbieter", "Konfigurieren", "Schließen")
+        self.check_email_dialog("E-Mail-Konfiguration", "Versandanbieter", "Schließen")
         self.assertEqual(b.call_js_func("ph_text", "head title"), "Cockpit-Benachrichtigungen")
+
+    def testPostfixInstallation(self):
+        b = self.browser
+        self.login_and_go("/notifications")
+
+        # Fake the package daemon, not the shared package manager or the UI.
+        b.eval_js("""
+            (() => {
+                const dbus = cockpit.dbus;
+                cockpit.dbus = (name, options) => {
+                    if (name === "org.freedesktop.PackageKit")
+                        return { call: async () => { throw new Error("PackageKit unavailable"); }, close() {} };
+                    if (name !== "org.rpm.dnf.v0")
+                        return dbus(name, options);
+                    return {
+                        addEventListener() {},
+                        close() {},
+                        async call(_path, _interface, method) {
+                            if (method === "open_session")
+                                return ["/postfix_test"];
+                            if (method === "Ping" || method === "close_session")
+                                return [];
+                            if (method !== "list")
+                                throw new Error(`Unexpected package query: ${method}`);
+                            return new Promise((resolve, reject) => {
+                                window.finishPostfixQuery = outcome => {
+                                    delete window.finishPostfixQuery;
+                                    if (outcome === "error")
+                                        reject(new Error("Package query failed"));
+                                    else
+                                        resolve([outcome === "installed" ? [{
+                                            name: { v: "postfix" },
+                                            is_installed: { v: true },
+                                        }] : []]);
+                                };
+                            });
+                        },
+                    };
+                };
+            })()
+        """)
+
+        dialog = "#email-configuration-dialog"
+        status = f"{dialog} [role=status]"
+        action = f"{dialog} li button:disabled"
+
+        for outcome, message, label in (
+            ("installed", "Installed", "Configure"),
+            ("missing", "Not installed", "Install"),
+            ("error", "Unable to determine installation status", "Configure"),
+        ):
+            b.click("#email-configure")
+            b.wait_text(status, "Checking installation…")
+            b.wait_text(action, "Configure")
+            b.wait_js_cond("typeof window.finishPostfixQuery === 'function'")
+            b.call_js_func("window.finishPostfixQuery", outcome)
+            b.wait_text(status, message)
+            b.wait_text(action, label)
+            b.click(f"{dialog} footer button")
+            b.wait_not_present(dialog)
 
 
 if __name__ == '__main__':

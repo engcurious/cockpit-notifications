@@ -80,6 +80,12 @@ Required STARTTLS or Implicit TLS. Enabling it uses Postfix's `secure` policy;
 existing `verify` and `secure` policies are preserved until you turn verification
 off. With mandatory encryption and verification off, Postfix uses `encrypt`.
 Authentication is read-only. Credentials are not read or displayed.
+With administrative access, the form reports whether authentication is not
+configured, has compatible policy without credentials, uses an external
+password map, or has unsupported settings. Existing maps are not adopted.
+It reports the preferred available `hash` or `lmdb` backend, using the
+instance's default when supported. If the optional Cyrus SASL plugin viewer
+cannot confirm PLAIN or LOGIN support, mechanism availability is unverified.
 
 Verification uses the existing operating system CA bundle or OpenSSL hashed
 directory configured in Postfix. The form checks that the configured trust is

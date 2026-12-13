@@ -15,6 +15,7 @@ import cockpit from 'cockpit';
 import { EmptyStatePanel } from 'cockpit-components-empty-state';
 
 import { useAdministrativeAccess } from './postfix.jsx';
+import { readSmtpAuthentication, type SmtpAuthentication } from './smtp-credentials.js';
 import { getSmtpChanges, prepareSmtpEdit, readSmtpSettings, requiresTls, saveSmtpSettings, smtpPreflightMessage, type Encryption } from './smtp-settings.js';
 
 const _ = cockpit.gettext;
@@ -28,9 +29,39 @@ const encryptionOptions = [
     { value: "implicit", label: _("Implicit TLS") },
 ] as const;
 
+function authenticationDescription(allowed: boolean | null, status: SmtpAuthentication | "error" | undefined) {
+    if (allowed === false)
+        return _("Administrative access is required to check SMTP authentication.");
+    if (status === undefined)
+        return _("Checking SMTP authentication…");
+    if (status === "error")
+        return _("Unable to check SMTP authentication.");
+
+    const descriptions = {
+        unconfigured: _("SMTP authentication is not configured."),
+        supported: _("Compatible SMTP authentication policy is configured without credentials."),
+        external: _("The password map is managed outside this form."),
+        unsupported: _("This SMTP authentication configuration is not supported by this form."),
+    };
+    const details = [descriptions[status.configuration]];
+    if (status.sasl === "none")
+        details.push(_("Postfix does not provide the supported Cyrus SASL client."));
+    else if (status.mechanisms === "unavailable")
+        details.push(_("Neither PLAIN nor LOGIN is available in Cyrus SASL."));
+    else if (status.mechanisms === "unverified")
+        details.push(_("Could not verify PLAIN or LOGIN support in Cyrus SASL."));
+    else
+        details.push(_("Cyrus SASL provides PLAIN or LOGIN."));
+    details.push(status.backend === "none"
+        ? _("No supported Postfix password map backend is available.")
+        : cockpit.format(_("Preferred password map backend: $0."), status.backend));
+    return details.join(" ");
+}
+
 export function SmtpConfiguration({ directory, label }: { directory: string; label: string }) {
     const administrativeAccess = useAdministrativeAccess();
     const [settings, setSettings] = useState<Settings | "error" | null>(null);
+    const [authenticationStatus, setAuthenticationStatus] = useState<SmtpAuthentication | "error">();
     const [server, setServer] = useState("");
     const [port, setPort] = useState("");
     const [encryption, setEncryption] = useState<Encryption>("");
@@ -48,7 +79,16 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
     useEffect(() => {
         let active = true;
         const request = readSmtpSettings(directory);
+        const authenticationRequest = administrativeAccess ? readSmtpAuthentication(directory) : undefined;
         setBaseline(undefined);
+        setAuthenticationStatus(undefined);
+        authenticationRequest?.result.then(status => {
+            if (active)
+                setAuthenticationStatus(status);
+        }, () => {
+            if (active)
+                setAuthenticationStatus("error");
+        });
         request.result.then(values => {
             if (!active)
                 return;
@@ -74,6 +114,7 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
         return () => {
             active = false;
             request.cancel();
+            authenticationRequest?.cancel();
         };
     }, [directory, administrativeAccess, revision]);
 
@@ -220,7 +261,7 @@ variant={notice.variant} isInline title={notice.title}
                 label={_("Use SMTP authentication")}
                 isChecked={authentication}
                 isDisabled
-                description={authentication === null ? unsupported : undefined}
+                description={authenticationDescription(administrativeAccess, authenticationStatus)}
                     />
                     <FormGroup label={_("Username")} fieldId="postfix-smtp-username">
                         <TextInput id="postfix-smtp-username" value="" isDisabled />

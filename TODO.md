@@ -5,7 +5,7 @@
 ### Email — Postfix
 
 - Investigate systemd integration and instance activation separately. Native discovery and creation of disabled instances are implemented.
-- Implement native SMTP encryption and certificate verification saving, credential management, service management, and test email delivery incrementally.
+- Implement native SMTP certificate verification saving, credential management, service management, and test email delivery incrementally.
 
 ### Notification sources
 
@@ -13,7 +13,7 @@
 
 ## Architecture and technical improvements
 
-- Before enabling TLS saving, preserve `verify` versus `secure` and account for certificate trust and name-matching settings.
+- Before enabling certificate verification editing, account for certificate trust and name-matching settings. Encryption editing preserves existing `verify` and `secure` policies.
 - Reevaluate native JSON output (`postmulti -j`, `postconf -j`, Postfix 3.11+) once the minimum supported version is established. Retain text parsing until switching is justified.
 - Reevaluate Cockpit shared hooks when they can be used without adding `dequal`; retain the lightweight React subscriptions for location and administrative access.
 - Recheck upstream package-query limitations at the next Cockpit pin update: PackageKit non-success `Finished` without `ErrorCode`, mandatory `superuser: "try"`, and DNF5 scope `all` potentially loading repository metadata.
@@ -42,7 +42,7 @@
 - Verify runtime status on disposable systems with a running primary, a directly started disabled secondary, a stale PID file, and a broken queue. Verify the enabled column on a real single-instance host before and after multi-instance initialization.
 - Verify first-time initialization end to end through Cockpit on a disposable uninitialized host under enforcing SELinux. The VM's live primary was not reset; first-time native creation was verified against a disposable configuration and the consent UI was exercised with simulated responses.
 - Verify advanced relay routing, TLS policy maps, verified STARTTLS, implicit TLS, and legacy TLS settings. Per-service overrides remain out of scope.
-- Add automated relay-save coverage for validation, administrative access, out-of-band changes, native write failure, and unsuccessful read-back.
+- Add automated SMTP save coverage for relay and encryption validation, policy and default preservation, administrative access, out-of-band changes, native write failure, and unsuccessful read-back.
 - Verify real empty, non-empty, and inaccessible residual configuration files, including older bridges' `fsinfo` support.
 - Complete light and dark theme verification, including installer and warning/error states.
 - Run these checks against the supported distribution/version matrix.
@@ -61,6 +61,8 @@
 - Instance status, Fedora 45 / Cockpit 374: the primary and four disabled secondaries matched native enablement and stopped status. Switching to limited access kept the enabled values and replaced runtime values with an access notice. Browser simulations covered running, errors and permission denial, lone-primary enablement, and status refresh after simulated creation. No Postfix configuration or service state changed.
 - Relay save, Fedora 45 / Postfix 3.11.7: native writes on a disposable configuration preserved unrelated parameters, mode, owner, and SELinux label across inode replacement. Direct and MX destinations and clearing the relay read back correctly. A blocked temporary path produced a write failure without modifying `main.cf`. The peer fixture and live configurations were unchanged.
 - Relay save, Cockpit 374: verified unchanged and invalid drafts and real limited access in the running app. Intercepted writes exercised valid submissions, pending state, external conflicts, write and read-back failures, clearing the relay, and an advanced service override. No live write was sent.
+- Encryption save, Fedora 45 / Postfix 3.11.7: disposable native writes verified all four modes, a combined relay and encryption write, preservation of `verify` and `secure` in both directions, and relay-only writes without setting TLS defaults explicitly. Permissions, SELinux labeling, unrelated settings, and peer and live configurations were unchanged.
+- Encryption save, Cockpit 374: intercepted writes verified all four modes, implicit TLS validation, changed-parameter-only writes, relay-only edits and clearing, unchanged defaults, and disabled downgrade choices for `verify` and `secure`. Simulations also covered advanced overrides, stale configuration, write failure, and read-back mismatch. No live write was sent.
 
 ## Build and release infrastructure
 

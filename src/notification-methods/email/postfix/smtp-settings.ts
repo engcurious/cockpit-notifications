@@ -9,14 +9,19 @@ const _ = cockpit.gettext;
 const postconf = "/usr/sbin/postconf";
 const options = { environ: ["LC_ALL=C"], err: "ignore" } satisfies cockpit.SpawnOptions;
 const privileged = { environ: options.environ, superuser: "require" } as const;
+const savedParameters = ["relayhost", "smtp_tls_security_level", "smtp_tls_wrappermode"] as const;
 const parameters = [
-    "relayhost", "transport_maps", "default_transport", "relay_transport", "sender_dependent_relayhost_maps",
+    ...savedParameters, "transport_maps", "default_transport", "relay_transport", "sender_dependent_relayhost_maps",
     "sender_dependent_default_transport_maps", "smtp_fallback_relay", "fallback_relay",
-    "smtp_tls_security_level", "smtp_tls_wrappermode", "smtp_use_tls", "smtp_enforce_tls", "smtp_tls_policy_maps", "smtp_tls_per_site",
+    "smtp_use_tls", "smtp_enforce_tls", "smtp_tls_policy_maps", "smtp_tls_per_site",
     "smtp_sasl_auth_enable", "smtp_sender_dependent_authentication",
 ] as const;
 
 const extraPolicy = ["smtp_tls_verify_cert_match", "smtp_tls_secure_cert_match", "smtp_tls_trust_anchor_file"] as const;
+const duplicateSetting = new RegExp(`\\boverriding earlier entry:\\s*(?:${savedParameters.join("|")})\\s*=`);
+
+export type Encryption = "" | "none" | "may" | "encrypt" | "implicit";
+type SmtpChanges = (readonly [typeof savedParameters[number], string])[];
 
 function readValues<K extends string>(output: string, keys: readonly K[]) {
     const lines = output.split("\n");
@@ -46,7 +51,7 @@ function parseSettings(output: string) {
     const wrapper = values.smtp_tls_wrappermode.toLowerCase();
     // Mandatory transport encryption and server identity verification are separate.
     const verification = level === "verify" || level === "secure" ? level : null;
-    let encryption: "" | "none" | "may" | "encrypt" | "implicit" | null = null;
+    let encryption: Encryption | null = null;
     if (!values.smtp_tls_policy_maps && !values.smtp_tls_per_site) {
         if (level === "encrypt" || verification)
             encryption = wrapper === "yes" ? "implicit" : wrapper === "no" ? "encrypt" : null;
@@ -94,15 +99,15 @@ function hostType(server: string) {
         : null;
 }
 
-export function validateRelay(server: string, port: string, tls: Settings["tls"]) {
+function validateRelay(server: string, port: string, tls: NonNullable<Settings["tls"]>) {
     const host = hostType(server);
     if (server && (!host || /\s/.test(server)))
         return _("Enter a DNS hostname, optionally in brackets, or an IPv4 address in brackets.");
     if (port && (!server || port.length > 5 || /[^0-9]/.test(port) || Number(port) < 1 || Number(port) > 65535))
         return _("Enter a relay host and a port from 1 to 65535.");
-    if (tls?.verification && host !== "direct")
+    if (tls.verification && host !== "direct")
         return _("Certificate verification requires a bracketed DNS hostname.");
-    if (tls?.encryption === "implicit" && ((!host || host === "mx") || !port))
+    if (tls.encryption === "implicit" && ((!host || host === "mx") || !port))
         return _("Implicit TLS requires a bracketed relay host and an explicit port.");
     return undefined;
 }
@@ -110,9 +115,31 @@ export function validateRelay(server: string, port: string, tls: Settings["tls"]
 class UnsupportedRelay extends Error {}
 class RelayConflict extends Error {}
 
-const unsupported = () => _("This instance has settings that make it unsafe to edit the relay in this form.");
+const unsupported = () => _("This instance has settings that make it unsafe to edit SMTP settings in this form.");
 const changed = () => _("The Postfix configuration changed. Reload the settings before saving.");
 const pendingSaves = new Set<string>();
+
+export function getSmtpChanges(settings: Settings, server: string, port: string, encryption: Encryption) {
+    const { destination, tls, values } = settings;
+    if (!destination || !tls || (encryption === "" && tls.encryption !== ""))
+        return { error: unsupported() };
+    if (tls.verification && encryption !== "encrypt" && encryption !== "implicit")
+        return { error: _("Keep mandatory encryption to preserve the existing certificate verification policy.") };
+    const error = validateRelay(server, port, { ...tls, encryption });
+    if (error)
+        return { error };
+
+    // An unchanged default or verification policy must not become an explicit TLS setting.
+    const proposed = {
+        relayhost: port ? `${server}:${port}` : server,
+        smtp_tls_security_level: tls.verification ?? (encryption === "implicit" ? "encrypt" : encryption),
+        smtp_tls_wrappermode: encryption === "implicit" ? "yes" : "no",
+    };
+    const changes: SmtpChanges = savedParameters
+            .filter(key => proposed[key] !== (key === "relayhost" ? values[key] : values[key].toLowerCase()))
+            .map(key => [key, proposed[key]]);
+    return { changes };
+}
 
 async function configurationRevision(directory: string, selinux: boolean, afterWrite = false) {
     const main = `${directory}/main.cf`;
@@ -166,7 +193,7 @@ async function configurationRevision(directory: string, selinux: boolean, afterW
     return JSON.stringify([metadata, label, hashes]);
 }
 
-export async function prepareRelayEdit(directory: string, settings: Settings) {
+export async function prepareSmtpEdit(directory: string, settings: Settings) {
     if (!settings.destination || !settings.tls || settings.authentication !== false ||
         settings.values.smtp_use_tls.toLowerCase() !== "no" || settings.values.smtp_enforce_tls.toLowerCase() !== "no" ||
         validateRelay(settings.destination.server, settings.destination.port, settings.tls))
@@ -174,19 +201,19 @@ export async function prepareRelayEdit(directory: string, settings: Settings) {
 
     const selinux = await selinuxEnabled();
     const revision = await configurationRevision(directory, selinux);
-    const [current, extra, overrides, repeatedRelay] = await Promise.all([
+    const [current, extra, overrides, repeatedSetting] = await Promise.all([
         readSmtpSettings(directory).result,
         cockpit.spawn([postconf, "-c", directory, ...extraPolicy], privileged),
         cockpit.spawn([postconf, "-c", directory, "-P", "-H"], privileged),
         new Promise<boolean>((resolve, reject) => {
-            cockpit.spawn([postconf, "-c", directory, "-n", "relayhost"], { ...privileged, err: "message" })
-                    .done((_output, diagnostics) => resolve(/\boverriding earlier entry:\s*relayhost\s*=/m.test(diagnostics ?? "")))
+            cockpit.spawn([postconf, "-c", directory, "-n", ...savedParameters], { ...privileged, err: "message" })
+                    .done((_output, diagnostics) => resolve(duplicateSetting.test(diagnostics ?? "")))
                     .fail(reject);
         }),
     ]);
     const policy = readValues(extra, extraPolicy);
     const managed = new Set<string>([...parameters, ...extraPolicy]);
-    if (repeatedRelay || policy.smtp_tls_trust_anchor_file || policy.smtp_tls_verify_cert_match !== "hostname" ||
+    if (repeatedSetting || policy.smtp_tls_trust_anchor_file || policy.smtp_tls_verify_cert_match !== "hostname" ||
         !/^nexthop\s*,\s*dot-nexthop$/.test(policy.smtp_tls_secure_cert_match) ||
         overrides.trim().split("\n")
                 .some(line => {
@@ -205,7 +232,7 @@ export async function prepareRelayEdit(directory: string, settings: Settings) {
     return { revision, selinux };
 }
 
-export function relayPreflightMessage(error: unknown) {
+export function smtpPreflightMessage(error: unknown) {
     if (error instanceof UnsupportedRelay || error instanceof RelayConflict)
         return error.message;
     if (isProcessError(error, "problem", "access-denied"))
@@ -214,7 +241,7 @@ export function relayPreflightMessage(error: unknown) {
     return _("Unable to check whether the Postfix configuration can be edited. See the system journal for details.");
 }
 
-export async function saveRelay(directory: string, baseline: Awaited<ReturnType<typeof prepareRelayEdit>>, relayhost: string) {
+export async function saveSmtpSettings(directory: string, baseline: Awaited<ReturnType<typeof prepareSmtpEdit>>, changes: SmtpChanges) {
     if (pendingSaves.has(directory))
         return _("Another save for this Postfix instance is in progress.");
     pendingSaves.add(directory);
@@ -225,22 +252,24 @@ export async function saveRelay(directory: string, baseline: Awaited<ReturnType<
             baseline.revision !== await configurationRevision(directory, baseline.selinux))
             throw new RelayConflict(changed());
         phase = "write";
-        await cockpit.spawn([postconf, "-c", directory, "-e", `relayhost=${relayhost}`], privileged);
+        await cockpit.spawn([postconf, "-c", directory, "-e", ...changes.map(([key, value]) => `${key}=${value}`)], privileged);
         phase = "verify";
-        const output = await cockpit.spawn([postconf, "-c", directory, "-n", "relayhost"], privileged);
-        if (readValues(output, ["relayhost"]).relayhost !== relayhost)
-            throw new Error("Postfix relay did not match the requested value");
+        const keys = changes.map(([key]) => key);
+        const output = await cockpit.spawn([postconf, "-c", directory, "-n", ...keys], privileged);
+        const actual = readValues(output, keys);
+        if (changes.some(([key, value]) => actual[key] !== value))
+            throw new Error("Postfix SMTP settings did not match the requested values");
         await configurationRevision(directory, baseline.selinux, true);
         return undefined;
     } catch (error) {
         if (phase === "preflight")
-            return relayPreflightMessage(error);
+            return smtpPreflightMessage(error);
         if (phase === "write" && isProcessError(error, "problem", "access-denied"))
-            return relayPreflightMessage(error);
-        console.warn("Unable to save or verify the Postfix relay configuration:", phase);
+            return smtpPreflightMessage(error);
+        console.warn("Unable to save or verify the Postfix SMTP configuration:", phase);
         return phase === "write"
-            ? _("Unable to write Postfix relay settings. Reload the settings and check the system journal before retrying.")
-            : _("Postfix wrote the configuration, but the relay or file metadata could not be verified. Reload the settings before retrying.");
+            ? _("Unable to write Postfix SMTP settings. Reload the settings and check the system journal before retrying.")
+            : _("Postfix wrote the configuration, but the SMTP settings or file metadata could not be verified. Reload the settings before retrying.");
     } finally {
         pendingSaves.delete(directory);
     }

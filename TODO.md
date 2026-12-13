@@ -25,6 +25,7 @@
 - Verify `/usr/sbin/postmulti`, `/usr/sbin/postconf`, and `/usr/sbin/postfix` on supported distributions. Fedora 45 paths are confirmed; Debian/Ubuntu package lists are not runtime verification. Verify native `status` diagnostics across Postfix releases and Cockpit bridges.
 - Verify relay editing on the supported distribution matrix, including Postfix override output, the file metadata probes (`stat`, `getfattr`, `sha256sum`), and SELinux policy for temporary files. Where metadata cannot be verified, saving is disabled.
 - Verify recognition of system CA bundle aliases and chroot CA directories on the distribution matrix. The trust probe does not test a running Postfix daemon's SELinux policy or a remote certificate chain.
+- Verify the directory-only trust probe in Cockpit on older distributions. Disposable CLI tests covered Fedora OpenSSL 4.0.3, OpenSSL 3.0.20 (including default-store fallback), and OpenSSL 1.1.1w (without `-no-CAstore`).
 - Verify create preflight against older Cockpit bridges (`fsinfo` with `follow: false`) and other distributions' `realpath` options and Postfix package prototypes.
 - Verify scoped SELinux relabeling on other enabled and permissive systems, missing-tool and relabel failure handling, and policy for nonstandard paths. Correct labels alone do not establish that a secondary can run under enforcing SELinux.
 - Recheck invalid percent escapes in deep links after updating Cockpit. Cockpit 374's shell can reject these before the app opens.

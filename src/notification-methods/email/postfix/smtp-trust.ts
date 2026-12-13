@@ -34,8 +34,8 @@ async function isSystemPath(configured: string, defaults: string[]) {
     return false;
 }
 
-function asMailOwner(owner: string, ...args: string[]) {
-    return cockpit.spawn(["runuser", "-u", owner, "--", ...args], options);
+function asMailOwner(owner: string, args: string[], err?: cockpit.SpawnOptions["err"]) {
+    return cockpit.spawn(["runuser", "-u", owner, "--", ...args], err ? { ...options, err } : options);
 }
 
 async function jailedSystemPath(queue: string, path: string, owner: string) {
@@ -48,14 +48,16 @@ async function jailedSystemPath(queue: string, path: string, owner: string) {
 
     // Host tools cannot resolve absolute symlinks as a chroot would. Accept only
     // regular hash entries copied from the host system trust directory.
-    const entries = await asMailOwner(owner, "find", "-P", jailPath, "-regextype", "posix-extended", "-maxdepth", "1",
-                                      "-regex", hashedCertificate, "-printf", "%y %f\n");
+    const entries = await asMailOwner(owner, ["find", "-P", jailPath, "-regextype", "posix-extended", "-maxdepth", "1",
+        "-regex", hashedCertificate, "-printf", "%y %f\n"]);
     const names = entries.trimEnd().split("\n");
     if (names.length > 1024 || names.some(entry => !/^f [0-9a-f]{8}\.[0-9]+$/.test(entry)))
         return null;
     const files = names.map(entry => entry.slice(2));
-    const output = await asMailOwner(owner, "sha256sum", "--", ...[jailPath, path].flatMap(dir => files.map(name => `${dir}/${name}`)));
-    const hashes = output.trimEnd().split("\n").map(line => line.slice(0, 64));
+    const copyPaths = [jailPath, path].flatMap(dir => files.map(name => `${dir}/${name}`));
+    const output = await asMailOwner(owner, ["sha256sum", "--", ...copyPaths]);
+    const hashes = output.trimEnd().split("\n")
+            .map(line => line.slice(0, 64));
     if (hashes.length !== files.length * 2 || files.some((_name, index) => hashes[index] !== hashes[index + files.length]))
         return null;
     return jailPath;
@@ -104,10 +106,15 @@ export async function smtpTrustError(trust: SmtpTrust): Promise<string | undefin
             const caPath = chroot ? await jailedSystemPath(queue, path, owner) : path;
             if (!caPath)
                 return unavailable;
-            const certificate = await asMailOwner(owner, "find", "-L", caPath, "-regextype", "posix-extended", "-maxdepth", "1",
-                                                  "-type", "f", "-regex", hashedCertificate, "-exec", "openssl", "verify",
-                                                  "-no-CAfile", "-CApath", caPath, "-partial_chain", "{}", ";",
-                                                  "-print", "-quit");
+            const help = await asMailOwner(owner, ["openssl", "verify", "-help"], "out");
+            const noStore = /^\s*-no-CAstore(?:\s|$)/m.test(help);
+            if (!noStore && /^\s*-CAstore(?:\s|$)/m.test(help))
+                return unavailable;
+            // OpenSSL 3.0 can also consult a default store; 1.1.1 has no store option.
+            const certificate = await asMailOwner(owner, ["find", "-L", caPath, "-regextype", "posix-extended", "-maxdepth", "1",
+                "-type", "f", "-regex", hashedCertificate, "-exec", "openssl", "verify",
+                "-no-CAfile", ...(noStore ? ["-no-CAstore"] : []), "-CApath", caPath, "-partial_chain", "{}", ";",
+                "-print", "-quit"]);
             if (!certificate.trim())
                 return unavailable;
         } catch (error) {

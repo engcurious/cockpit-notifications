@@ -27,6 +27,7 @@
 - Verify recognition of system CA bundle aliases and chroot CA directories on the distribution matrix. The trust probe does not test a running Postfix daemon's SELinux policy or a remote certificate chain.
 - Verify the directory-only trust probe in Cockpit on older distributions. Disposable CLI tests covered Fedora OpenSSL 4.0.3, OpenSSL 3.0.20 (including default-store fallback), and OpenSSL 1.1.1w (without `-no-CAstore`).
 - Verify SMTP authentication detection on older Cockpit/Postfix versions, on a native LMDB build, and with both names of the optional Cyrus plugin viewer. Its output is a local capability hint, not an SMTP authentication test.
+- Verify native LMDB credential staging and file metadata on other distributions, including installations without SELinux. Test frame-level and shell-level tracing protection on older supported Cockpit versions.
 - Verify create preflight against older Cockpit bridges (`fsinfo` with `follow: false`) and other distributions' `realpath` options and Postfix package prototypes.
 - Verify scoped SELinux relabeling on other enabled and permissive systems, missing-tool and relabel failure handling, and policy for nonstandard paths. Correct labels alone do not establish that a secondary can run under enforcing SELinux.
 - Recheck invalid percent escapes in deep links after updating Cockpit. Cockpit 374's shell can reject these before the app opens.
@@ -45,6 +46,7 @@
 - Verify runtime status on disposable systems with a running primary, a directly started disabled secondary, a stale PID file, and a broken queue. Verify the enabled column on a real single-instance host before and after multi-instance initialization.
 - Verify first-time initialization end to end through Cockpit on a disposable uninitialized host under enforcing SELinux. The VM's live primary was not reset; first-time native creation was verified against a disposable configuration and the consent UI was exercised with simulated responses.
 - Verify advanced relay routing, TLS policy maps, verified STARTTLS, implicit TLS, and legacy TLS settings. Per-service overrides remain out of scope.
+- Before exposing SMTP credential staging in the form, implement conflict-checked publication and define recovery for unpublished generations left behind by an uncatchable interruption.
 - Add automated SMTP save coverage for relay, encryption, certificate verification, trust checks, policy and default preservation, administrative access, out-of-band changes, native write failure, and unsuccessful read-back.
 - Verify real empty, non-empty, and inaccessible residual configuration files, including older bridges' `fsinfo` support.
 - Complete light and dark theme verification, including installer and warning/error states.
@@ -69,6 +71,7 @@
 - Certificate verification, Fedora 45 / Postfix 3.11.7: disposable native writes verified enabling `secure`, disabling to `encrypt`, preserving `verify` and `secure` on transport changes, and saving relay, transport, and verification together. CA settings, file metadata, and peer and live configurations were unchanged.
 - Certificate verification, Cockpit 374: intercepted writes covered the checkbox, policy preservation, and combined saves. Real OpenSSL probes in the browser checked Fedora's bundle and hashed system trust, an accessible disposable chroot copy, and missing, inaccessible, and symlinked chroot entries. Unknown trust paths and advanced trust settings were blocked. No live write was sent.
 - SMTP authentication detection, Fedora 45 / Cockpit 374: native checks found Cyrus and preferred `hash`; the optional mechanism viewer was unavailable. Disposable configurations covered all classifications, service overrides, and command failure. Dummy inline values did not appear in browser messages, console output, or the visible system journal. LMDB selection and mechanism reports were simulated. Real limited access skipped the probe, and an intercepted relay/TLS save succeeded even when the probe failed.
+- SMTP credential staging, Fedora 45 / Postfix 3.11.7: disposable `hash` maps verified exact relay keys, private file modes, enforcing SELinux labels, and cleanup after a forced native `postmap` failure. LMDB generation and the Cockpit tracing guard were exercised with simulated responses only.
 
 ## Build and release infrastructure
 

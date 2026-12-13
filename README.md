@@ -87,6 +87,10 @@ It reports the preferred available `hash` or `lmdb` backend, using the
 instance's default when supported. If the optional Cyrus SASL plugin viewer
 cannot confirm PLAIN or LOGIN support, mechanism availability is unverified.
 
+The internal credential staging operation can generate and verify a private
+native password map for a future save. It is not exposed in the form and
+does not change `main.cf` or activate authentication.
+
 Verification uses the existing operating system CA bundle or OpenSSL hashed
 directory configured in Postfix. The form checks that the configured trust is
 usable without changing any CA settings. A CA bundle is loaded before chroot;

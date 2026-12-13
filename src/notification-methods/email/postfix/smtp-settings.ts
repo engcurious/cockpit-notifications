@@ -105,7 +105,7 @@ function hostType(server: string) {
         : null;
 }
 
-function validateRelay(server: string, port: string, tls: NonNullable<Settings["tls"]>) {
+export function validateRelay(server: string, port: string, tls: NonNullable<Settings["tls"]>) {
     const host = hostType(server);
     if (server && (!host || /\s/.test(server)))
         return _("Enter a DNS hostname, optionally in brackets, or an IPv4 address in brackets.");

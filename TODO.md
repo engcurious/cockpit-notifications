@@ -23,7 +23,7 @@
 ## Compatibility
 
 - Establish a tested distribution and version matrix, including older Postfix and Cockpit/bridge versions; document minimum supported versions and update the current Cockpit 137 manifest requirement.
-- Verify `/usr/sbin/postmulti` and `/usr/sbin/postconf` on supported distributions. Fedora 45 paths are confirmed; Debian/Ubuntu package lists are not runtime verification. Review stderr handling without exposing sensitive values.
+- Verify `/usr/sbin/postmulti`, `/usr/sbin/postconf`, and `/usr/sbin/postfix` on supported distributions. Fedora 45 paths are confirmed; Debian/Ubuntu package lists are not runtime verification. Verify native `status` diagnostics across Postfix releases and Cockpit bridges.
 - Verify create preflight against older Cockpit bridges (`fsinfo` with `follow: false`) and other distributions' `realpath` options and Postfix package prototypes.
 - Verify scoped SELinux relabeling on other enabled and permissive systems, missing-tool and relabel failure handling, and policy for nonstandard paths. Correct labels alone do not establish that a secondary can run under enforcing SELinux.
 - Recheck invalid percent escapes in deep links after updating Cockpit. Cockpit 374's shell can reject these before the app opens.
@@ -39,6 +39,7 @@
 - Verify real cancellation where supported, transaction errors, and limited-access sessions on disposable systems.
 - Repeat the installer flow after this refactor in an authenticated administrative session on a disposable system; the current refactor exercised it with a simulated privilege response and package daemon.
 - Verify real unnamed instances and repeat named/disabled instance navigation and limited-access reads on other distributions.
+- Verify runtime status on disposable systems with a running primary, a directly started disabled secondary, a stale PID file, and a broken queue. Verify the enabled column on a real single-instance host before and after multi-instance initialization.
 - Verify first-time initialization end to end through Cockpit on a disposable uninitialized host under enforcing SELinux. The VM's live primary was not reset; first-time native creation was verified against a disposable configuration and the consent UI was exercised with simulated responses.
 - Verify advanced relay routing, TLS policy maps, verified STARTTLS, implicit TLS, and legacy TLS settings. Per-service overrides remain out of scope.
 - Verify real empty, non-empty, and inaccessible residual configuration files, including older bridges' `fsinfo` support.
@@ -56,6 +57,7 @@
 - Create instance, Fedora 45 / Cockpit 374: created `postfix-notifications-modal-verify` through Cockpit on the initialized host. Verified disabled registration, refreshed discovery, details navigation, keyboard focus, invalid and duplicate names, and a clean scoped `restorecon` dry run. Existing secondary configuration files and the primary `master.cf` were unchanged; the primary `main.cf` gained only the registration. Postfix remained inactive and disabled.
 - Disposable namespace, Fedora 45 / Postfix 3.11.7: first-time initialization and creation ran through the app's operation against native Postfix with no live configuration changes. Predicted paths matched native results for nonstandard queue/data layouts, trailing slashes, and symlinked parent and leaf paths. Verified that missing consent and an occupied dangling symlink prevented writes. SELinux was simulated as disabled in this isolated check.
 - Live browser simulations verified one write despite repeated submission or navigation away and back, blocked Escape while writing, explicit first-time consent, cancellation before writes, a creation failure after initialization, and recovery from stale discovery.
+- Instance status, Fedora 45 / Cockpit 374: the primary and four disabled secondaries matched native enablement and stopped status. Switching to limited access kept the enabled values and replaced runtime values with an access notice. Browser simulations covered running, errors and permission denial, lone-primary enablement, and status refresh after simulated creation. No Postfix configuration or service state changed.
 
 ## Build and release infrastructure
 

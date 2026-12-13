@@ -39,8 +39,8 @@ export function discoverInstances(requireAdmin = false) {
     };
 }
 
-async function readParameters<T extends string>(directory: string, keys: readonly T[]) {
-    const output = await cockpit.spawn([postconf, "-x", "-c", directory, ...keys], { ...readOptions, ...privileged });
+async function readParameters<T extends string>(directory: string, keys: readonly T[], requireAdmin = true) {
+    const output = await cockpit.spawn([postconf, "-x", "-c", directory, ...keys], requireAdmin ? { ...readOptions, ...privileged } : readOptions);
     const lines = output.split("\n");
     return (key: T) => {
         const prefix = `${key} =`;
@@ -49,6 +49,40 @@ async function readParameters<T extends string>(directory: string, keys: readonl
             throw new Error(_("Postfix did not report all required settings."));
         return line.slice(prefix.length).trim();
     };
+}
+
+export async function readSingleInstanceEnabled(primary: string) {
+    // postmulti reports a lone primary as enabled regardless of its settings.
+    try {
+        const get = await readParameters(primary, ["multi_instance_wrapper", "multi_instance_enable"], false);
+        const enabled = get("multi_instance_enable").toLowerCase();
+        if (enabled === "yes" || enabled === "no")
+            return enabled === "yes" && !!get("multi_instance_wrapper");
+    } catch {
+        // Avoid logging diagnostics that could include configuration values.
+    }
+    console.warn("Unable to determine Postfix multi-instance enablement:", primary);
+    return null;
+}
+
+export type RuntimeStatus = "running" | "stopped" | "restricted" | "unknown";
+
+export function readInstanceRuntime(directory: string): Promise<RuntimeStatus> {
+    return cockpit.spawn(["/usr/sbin/postfix", "-c", directory, "status"], { ...readOptions, ...privileged, err: "out" })
+            .then<RuntimeStatus, RuntimeStatus>(output => {
+                if (/(?:^|: )the Postfix mail system is running: PID: [0-9]+\s*$/m.test(output))
+                    return "running";
+                console.warn("Unrecognized Postfix runtime status:", directory);
+                return "unknown";
+            }, (error, output?: string) => {
+                if (isProcessError(error, "problem", "access-denied") ||
+                    (isProcessError(error, "exit_status", 1) && /: the postfix command is reserved for the superuser\s*$/m.test(output ?? "")))
+                    return "restricted";
+                if (isProcessError(error, "exit_status", 1) && /(?:^|: )the Postfix mail system is not running\s*$/m.test(output ?? ""))
+                    return "stopped";
+                console.warn("Unable to determine Postfix runtime status:", directory);
+                return "unknown";
+            });
 }
 
 function splitDirectories(value: string) {

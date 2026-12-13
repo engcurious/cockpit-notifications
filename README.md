@@ -5,7 +5,7 @@ An open-source [Cockpit](https://cockpit-project.org/) application for managing 
 ## Features
 
 - Detect and install Postfix, including detection of leftover configuration files.
-- Discover primary and secondary Postfix instances.
+- Discover primary and secondary Postfix instances and view their enablement and runtime status.
 - Create disabled secondary instances, with multi-instance initialization and SELinux labeling where needed.
 - View SMTP relay, encryption, and authentication settings.
 
@@ -36,6 +36,12 @@ If Postfix is not installed but configuration files remain on the system, the ap
 ##### Postfix instances
 
 Lists the primary instance and all registered secondary instances, including disabled and unnamed instances.
+
+- **Instance** — opens the instance's SMTP settings.
+- **Enabled** — shows whether the instance is enabled for Postfix multi-instance management, not whether systemd starts it at boot. An uninitialized primary shows **No**; standalone Postfix can still run.
+- **Runtime** — shows whether the instance is currently running. Checking requires administrative access. If Postfix does not return a recognizable status, the table shows **Unable to determine**.
+
+Status is refreshed when you open the list, after instance creation, and when administrative access changes. It is not continuously monitored.
 
 **Create instance**
 

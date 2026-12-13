@@ -386,7 +386,7 @@ class TestApplication(testlib.MachineCase):
 
         configure = "main .pf-v6-c-card a[href='#/email/postfix']"
         details = "main form"
-        instances = "main ul[aria-label='Postfix instances']"
+        instances = "main table[aria-label='Postfix instances']"
         status = "main [role=status]"
         server = "#postfix-smtp-server"
         port = "#postfix-smtp-port"
@@ -419,6 +419,8 @@ class TestApplication(testlib.MachineCase):
         link = f"{instances} a[href='{instance_route(primary)}']"
         b.wait_text(link, "Primary instance (postfix-main)")
         b.wait_text(f"{instances} a[href='{instance_route(unnamed)}']", unnamed)
+        b.wait_text(f"{instances} tbody tr:nth-child(1) td[data-label='Enabled']", "Yes")
+        b.wait_text(f"{instances} tbody tr:nth-child(2) td[data-label='Enabled']", "No")
         b.focus(link)
         b.key("Enter")
         b.wait_text("main h1", "Postfix configuration")

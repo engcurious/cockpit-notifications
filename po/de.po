@@ -126,6 +126,50 @@ msgid "Postfix instances"
 msgstr "Postfix-Instanzen"
 
 #: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Instance"
+msgstr "Instanz"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Enabled"
+msgstr "Aktiviert"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Runtime"
+msgstr "Laufzeitstatus"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Running"
+msgstr "Läuft"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Not running"
+msgstr "Läuft nicht"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Administrative access required"
+msgstr "Administrativer Zugriff erforderlich"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Unable to determine"
+msgstr "Nicht ermittelbar"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Checking…"
+msgstr "Wird geprüft…"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Enabled refers to Postfix multi-instance management, not automatic startup at boot."
+msgstr "Aktiviert bezieht sich auf die Postfix-Mehrinstanzverwaltung, nicht auf den automatischen Start beim Systemstart."
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "Yes"
+msgstr "Ja"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
+msgid "No"
+msgstr "Nein"
+
+#: src/notification-methods/email/postfix/postfix-page.tsx
 msgid "This Postfix instance is not available"
 msgstr "Diese Postfix-Instanz ist nicht verfügbar"
 

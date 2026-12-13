@@ -4,15 +4,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert } from '@patternfly/react-core/dist/esm/components/Alert/index.js';
 import { Button } from '@patternfly/react-core/dist/esm/components/Button/index.js';
 import { Card, CardBody, CardHeader, CardTitle } from '@patternfly/react-core/dist/esm/components/Card/index.js';
-import { List, ListItem } from '@patternfly/react-core/dist/esm/components/List/index.js';
 import { Tooltip } from '@patternfly/react-core/dist/esm/components/Tooltip/index.js';
+import { Caption, Table, Tbody, Td, Th, Thead, Tr } from '@patternfly/react-table';
 
 import cockpit from 'cockpit';
 import { EmptyStatePanel } from 'cockpit-components-empty-state';
 import { useDialogs, WithDialogs } from 'dialogs.jsx';
 
 import { CreateInstanceDialog, CreationNotice } from './create-instance-dialog.jsx';
-import { createInstance, discoverInstances, getPendingCreation, type CreationResult, type InstanceList } from './postfix-instances.js';
+import {
+    createInstance, discoverInstances, getPendingCreation, readInstanceRuntime, readSingleInstanceEnabled,
+    type CreationResult, type InstanceList, type RuntimeStatus
+} from './postfix-instances.js';
 import { useAdministrativeAccess } from './postfix.jsx';
 import { SmtpConfiguration } from './smtp-configuration.jsx';
 
@@ -21,6 +24,69 @@ const _ = cockpit.gettext;
 function instanceLabel(instance: InstanceList["instances"][number], primary: string) {
     const label = instance.name === "-" ? instance.directory : instance.name;
     return instance.directory === primary ? cockpit.format(_("Primary instance ($0)"), label) : label;
+}
+
+function InstanceTable({ list, administrativeAccess }: { list: InstanceList; administrativeAccess: boolean | null }) {
+    const [snapshot, setSnapshot] = useState<{
+        list: InstanceList;
+        administrativeAccess: boolean | null;
+        primaryEnabled: boolean | null;
+        runtime: RuntimeStatus[];
+    }>();
+    useEffect(() => {
+        let active = true;
+        Promise.all([
+            list.instances.length === 1 ? readSingleInstanceEnabled(list.primary) : null,
+            administrativeAccess ? Promise.all(list.instances.map(instance => readInstanceRuntime(instance.directory))) : [],
+        ]).then(([primaryEnabled, runtime]) => {
+            if (active)
+                setSnapshot({ list, administrativeAccess, primaryEnabled, runtime });
+        });
+        return () => { active = false };
+    }, [list, administrativeAccess]);
+
+    const current = snapshot?.list === list && snapshot.administrativeAccess === administrativeAccess ? snapshot : undefined;
+    const instanceColumn = _("Instance");
+    const enabledColumn = _("Enabled");
+    const runtimeColumn = _("Runtime");
+    const runtimeText = {
+        running: _("Running"),
+        stopped: _("Not running"),
+        restricted: _("Administrative access required"),
+        unknown: _("Unable to determine"),
+    };
+    const checking = _("Checking…");
+    return (
+        <Table aria-label={_("Postfix instances")} className="ct-table">
+            <Caption>{_("Enabled refers to Postfix multi-instance management, not automatic startup at boot.")}</Caption>
+            <Thead>
+                <Tr>
+                    <Th>{instanceColumn}</Th>
+                    <Th>{enabledColumn}</Th>
+                    <Th>{runtimeColumn}</Th>
+                </Tr>
+            </Thead>
+            <Tbody>
+                {list.instances.map((instance, index) => {
+                    const enabled = list.instances.length === 1 ? current?.primaryEnabled : instance.enabled;
+                    const runtime = administrativeAccess === false ? "restricted" : current?.runtime[index];
+                    return (
+                        <Tr key={instance.directory}>
+                            <Td dataLabel={instanceColumn}>
+                                <a href={"#" + cockpit.location.encode(["email", "postfix", instance.directory])}>
+                                    {instanceLabel(instance, list.primary)}
+                                </a>
+                            </Td>
+                            <Td dataLabel={enabledColumn}>
+                                {enabled === undefined ? checking : enabled === null ? runtimeText.unknown : enabled ? _("Yes") : _("No")}
+                            </Td>
+                            <Td dataLabel={runtimeColumn}>{runtime ? runtimeText[runtime] : checking}</Td>
+                        </Tr>
+                    );
+                })}
+            </Tbody>
+        </Table>
+    );
 }
 
 function PostfixList({ list, busy, stale, outcome, startCreation, refresh }: {
@@ -63,15 +129,7 @@ function PostfixList({ list, busy, stale, outcome, startCreation, refresh }: {
                 {!dialogs.isActive() && outcome && <CreationNotice outcome={outcome} />}
                 {!dialogs.isActive() && busy && <span role="status">{_("Updating Postfix instances…")}</span>}
                 {stale && <DiscoveryError refresh={refresh} />}
-                <List aria-label={_("Postfix instances")} isPlain isBordered>
-                    {list.instances.map(instance => (
-                        <ListItem key={instance.directory}>
-                            <a href={"#" + cockpit.location.encode(["email", "postfix", instance.directory])}>
-                                {instanceLabel(instance, list.primary)}
-                            </a>
-                        </ListItem>
-                    ))}
-                </List>
+                <InstanceTable list={list} administrativeAccess={administrativeAccess} />
             </CardBody>
         </Card>
     );

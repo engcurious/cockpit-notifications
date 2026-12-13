@@ -13,13 +13,14 @@ const readinessKeys = ["multi_instance_wrapper", "multi_instance_enable", "multi
 export const instancePrefix = "postfix-";
 
 function parseInstances(output: string) {
-    const instances = output.trimEnd().split("\n").map(line => {
-        // The configuration directory is the last column and can contain spaces.
-        const match = /^(\S+)\s+\S+\s+([yn])\s+(\/.*)$/.exec(line);
-        if (!match)
-            throw new Error("Unexpected Postfix instance listing");
-        return { name: match[1], enabled: match[2] === "y", directory: match[3] };
-    });
+    const instances = output.trimEnd().split("\n")
+            .map(line => {
+                // The configuration directory is the last column and can contain spaces.
+                const match = /^(\S+)\s+\S+\s+([yn])\s+(\/.*)$/.exec(line);
+                if (!match)
+                    throw new Error("Unexpected Postfix instance listing");
+                return { name: match[1], enabled: match[2] === "y", directory: match[3] };
+            });
     if (new Set(instances.map(instance => instance.directory)).size !== instances.length)
         throw new Error("Duplicate Postfix configuration directories");
     // postmulti lists instances in startup order, primary first.
@@ -124,7 +125,8 @@ function joinDirectory(parent: string, name: string) {
 
 async function resolvePaths(paths: string[], mode: "-e" | "-m") {
     const output = await cockpit.spawn(["realpath", mode, "-z", "--", ...paths], { ...privileged, binary: true });
-    const resolved = new TextDecoder("utf-8", { fatal: true }).decode(output).split("\0");
+    const resolved = new TextDecoder("utf-8", { fatal: true }).decode(output)
+            .split("\0");
     if (resolved.pop() !== "" || resolved.length !== paths.length || resolved.some(path => !path.startsWith("/")))
         throw new Error(_("Unable to resolve the Postfix directory paths."));
     return resolved;
@@ -174,7 +176,8 @@ async function checkPaths(list: InstanceList, primary: string[], reserved: strin
 function isProcessError(error: unknown, key: "problem" | "exit_status", value: string | number) {
     if (!error || typeof error !== "object")
         return false;
-    return key === "problem" ? "problem" in error && error.problem === value
+    return key === "problem"
+        ? "problem" in error && error.problem === value
         : "exit_status" in error && error.exit_status === value;
 }
 
@@ -261,7 +264,7 @@ async function runCreation(suffix: string, allowInitialization: boolean, primary
             if (list.instances.some(instance => instance.name === name))
                 return { kind: "conflict", message: _("This instance name already exists.") };
             const { paths, resolved } = await checkPaths(list, directoryKeys.map(get),
-                                                        splitDirectories(get("alternate_config_directories")), name);
+                                                         splitDirectories(get("alternate_config_directories")), name);
             plannedPaths = paths;
             if (state === "initialize") {
                 phase = "initialize";
@@ -282,14 +285,15 @@ async function runCreation(suffix: string, allowInitialization: boolean, primary
         } catch (error) {
             if (error instanceof InstanceConflict)
                 return { kind: "conflict", message: error.message };
-            const title = phase === "initialize" ? _("Unable to initialize Postfix multi-instance support")
+            const title = phase === "initialize"
+                ? _("Unable to initialize Postfix multi-instance support")
                 : phase === "verify" ? _("Unable to confirm Postfix instance creation") : _("Unable to create Postfix instance");
             let detail = errorDetail(error);
             if (initialized)
                 detail += " " + _("Multi-instance support was initialized and remains enabled.");
             if (phase !== "preflight")
                 detail += " " + cockpit.format(_("Postfix may have left changes. Review the instance list and these directories before trying again: $0."),
-                                                plannedPaths.join(", "));
+                                               plannedPaths.join(", "));
             return { kind: "error", title, detail, mayHaveChanged: phase !== "preflight" };
         }
     }
@@ -303,12 +307,15 @@ async function runCreation(suffix: string, allowInitialization: boolean, primary
     }
     if (outcome.kind === "created" && !list?.instances.some(instance =>
         instance.name === outcome.name && instance.directory === outcome.directory && !instance.enabled)) {
-        return { list, outcome: {
-            kind: "error",
-            title: _("Unable to confirm Postfix instance creation"),
-            detail: _("Postfix finished creating the instance, but its registration as a disabled instance could not be verified."),
-            mayHaveChanged: true,
-        } };
+        return {
+            list,
+            outcome: {
+                kind: "error",
+                title: _("Unable to confirm Postfix instance creation"),
+                detail: _("Postfix finished creating the instance, but its registration as a disabled instance could not be verified."),
+                mayHaveChanged: true,
+            }
+        };
     }
     return { list, outcome };
 }

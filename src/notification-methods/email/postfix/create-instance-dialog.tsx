@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from '@patternfly/react-core/dist/esm/components/Alert/index.js';
 import { Button } from '@patternfly/react-core/dist/esm/components/Button/index.js';
 import { Checkbox } from '@patternfly/react-core/dist/esm/components/Checkbox/index.js';
@@ -25,9 +25,11 @@ export function CreationNotice({ outcome }: { outcome: CreationResult["outcome"]
         return <ModalError dialogError={outcome.title} dialogErrorDetail={outcome.detail} />;
     if (outcome.kind === "created") {
         return outcome.labelingError
-            ? <Alert isInline isLiveRegion variant="warning" title={_("Instance created; SELinux labeling could not be verified")}>
-                {outcome.labelingError}
-            </Alert>
+            ? (
+                <Alert isInline isLiveRegion variant="warning" title={_("Instance created; SELinux labeling could not be verified")}>
+                    {outcome.labelingError}
+                </Alert>
+            )
             : <Alert isInline isLiveRegion variant="success" title={cockpit.format(_("Created $0"), outcome.name)} />;
     }
     return null;
@@ -66,7 +68,7 @@ export function CreateInstanceDialog({ primary, startCreation }: {
     const finished = result && (!result.list || result.outcome.kind === "created" ||
         (result.outcome.kind === "error" && result.outcome.mayHaveChanged));
 
-    async function submit(event: React.FormEvent) {
+    const submit = useCallback(async (event: React.FormEvent) => {
         event.preventDefault();
         if (!ready || finished || submitting.current)
             return;
@@ -91,16 +93,22 @@ export function CreateInstanceDialog({ primary, startCreation }: {
             setConsent(false);
         } else if (completion.outcome.kind === "created" && !completion.outcome.labelingError)
             dialogs.close();
-    }
+    }, [ready, finished, suffix, startCreation, consent, primary, dialogs]);
 
-    function close() {
+    const close = useCallback(() => {
         if (!submitting.current)
             dialogs.close();
-    }
+    }, [dialogs]);
 
     return (
-        <Modal isOpen position="top" variant="small" elementToFocus={`#${nameId}`}
-               aria-labelledby="create-postfix-instance-title" {...(!busy && { onClose: close })}>
+        <Modal
+            isOpen
+            position="top"
+            variant="small"
+            elementToFocus={`#${nameId}`}
+            aria-labelledby="create-postfix-instance-title"
+            {...(!busy && { onClose: close })}
+        >
             <ModalHeader title={_("Create Postfix instance")} labelId="create-postfix-instance-title" />
             <ModalBody>
                 <Form id="create-postfix-instance" onSubmit={submit}>
@@ -114,25 +122,49 @@ export function CreateInstanceDialog({ primary, startCreation }: {
                         <InputGroup>
                             <InputGroupText>{instancePrefix}</InputGroupText>
                             <InputGroupItem isFill>
-                                <TextInput id={nameId} value={suffix} onChange={(_, value) => {
-                                    setSuffix(value);
-                                    setFieldError(undefined);
-                                }} aria-describedby={`${nameId}-helper`} isDisabled={busy || !!finished}
-                                validated={fieldError ? "error" : "default"} />
+                                <TextInput
+                                    id={nameId}
+                                    value={suffix}
+                                    onChange={(_, value) => {
+                                        setSuffix(value);
+                                        setFieldError(undefined);
+                                    }}
+                                    aria-describedby={`${nameId}-helper`}
+                                    isDisabled={busy || !!finished}
+                                    validated={fieldError ? "error" : "default"}
+                                />
                             </InputGroupItem>
                         </InputGroup>
-                        <FormHelper fieldId={nameId} helperText={_("The name starts with postfix-. The new instance will remain disabled.")}
-                                    helperTextInvalid={fieldError} />
+                        <FormHelper
+                            fieldId={nameId}
+                            helperText={_("The name starts with postfix-. The new instance will remain disabled.")}
+                            helperTextInvalid={fieldError}
+                        />
                     </FormGroup>
-                    {readiness === "initialize" &&
-                        <Checkbox id="initialize-postfix" isChecked={consent} onChange={(_, checked) => setConsent(checked)}
-                                  isDisabled={busy || !!finished} label={_("Initialize multi-instance support on the primary")}
-                                  description={_("This changes the primary's multi-instance settings but does not start or reload Postfix.")} />}
+                    {readiness === "initialize" && (
+                        <Checkbox
+                            id="initialize-postfix"
+                            isChecked={consent}
+                            onChange={(_, checked) => setConsent(checked)}
+                            isDisabled={busy || !!finished}
+                            label={_("Initialize multi-instance support on the primary")}
+                            description={_("This changes the primary's multi-instance settings but does not start or reload Postfix.")}
+                        />
+                    )}
                 </Form>
             </ModalBody>
             <ModalFooter>
-                {!finished && <Button variant="primary" type="submit" form="create-postfix-instance"
-                    isLoading={busy} isDisabled={!ready || busy}>{busy ? _("Creating…") : _("Create")}</Button>}
+                {!finished && (
+                    <Button
+                        variant="primary"
+                        type="submit"
+                        form="create-postfix-instance"
+                        isLoading={busy}
+                        isDisabled={!ready || busy}
+                    >
+                        {busy ? _("Creating…") : _("Create")}
+                    </Button>
+                )}
                 <Button variant="link" onClick={close} isDisabled={busy}>{finished ? _("Close") : _("Cancel")}</Button>
             </ModalFooter>
         </Modal>

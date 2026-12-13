@@ -7,7 +7,7 @@ An open-source [Cockpit](https://cockpit-project.org/) application for managing 
 - Detect and install Postfix, including detection of leftover configuration files.
 - Discover primary and secondary Postfix instances and view their enablement and runtime status.
 - Create disabled secondary instances, with multi-instance initialization and SELinux labeling where needed.
-- View SMTP relay, encryption, and authentication settings.
+- Save SMTP relay settings and view encryption and authentication settings.
 
 ## Usage
 
@@ -62,7 +62,19 @@ Select an instance to view its SMTP settings:
 - Encryption and certificate verification.
 - SMTP authentication status.
 
-Settings are currently read-only. Existing credentials are not read or displayed.
+With administrative access, you can save the relay host and port for an instance
+with standard outbound routing and no SMTP authentication. Use `mail.example.com`
+to allow MX lookup or `[mail.example.com]` to connect directly. Leave both fields
+empty to restore normal Postfix destination routing when the existing TLS mode
+allows it. Implicit TLS requires a bracketed host and a port; certificate
+verification requires a bracketed DNS hostname. Advanced routing, TLS policies,
+service overrides, and nonstandard file metadata can make the relay read-only.
+If the configuration changes externally, reload the form before saving.
+
+Saving updates only `relayhost` on disk and does not reload the instance. A running
+instance should be reloaded separately to apply changes predictably. Encryption,
+certificate verification, and authentication are read-only. Credentials are not
+read or displayed.
 
 ### Sources
 
@@ -76,7 +88,7 @@ The following notification sources are listed but cannot yet be configured:
 
 The application is under active development and has been tested on Fedora 45 with Cockpit 374.
 
-SMTP configuration changes, service management, test email delivery, and notification sources are not yet implemented. See [TODO.md](TODO.md) for outstanding work.
+SMTP encryption and credential changes, service management, test email delivery, and notification sources are not yet implemented. See [TODO.md](TODO.md) for outstanding work.
 
 ## Development
 

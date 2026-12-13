@@ -1,34 +1,59 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Alert } from '@patternfly/react-core/dist/esm/components/Alert/index.js';
 import { Button } from '@patternfly/react-core/dist/esm/components/Button/index.js';
 import { Card, CardBody, CardTitle } from '@patternfly/react-core/dist/esm/components/Card/index.js';
 import { Checkbox } from '@patternfly/react-core/dist/esm/components/Checkbox/index.js';
 import { Form, FormGroup } from '@patternfly/react-core/dist/esm/components/Form/index.js';
 import { FormSelect, FormSelectOption } from '@patternfly/react-core/dist/esm/components/FormSelect/index.js';
+import { HelperText, HelperTextItem } from '@patternfly/react-core/dist/esm/components/HelperText/index.js';
 import { TextInput } from '@patternfly/react-core/dist/esm/components/TextInput/index.js';
 import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 
 import cockpit from 'cockpit';
 import { EmptyStatePanel } from 'cockpit-components-empty-state';
 
-import { readSmtpSettings } from './smtp-settings.js';
+import { useAdministrativeAccess } from './postfix.jsx';
+import { prepareRelayEdit, readSmtpSettings, relayPreflightMessage, saveRelay, validateRelay } from './smtp-settings.js';
 
 const _ = cockpit.gettext;
 type Settings = Awaited<ReturnType<typeof readSmtpSettings>["result"]>;
+type Baseline = Awaited<ReturnType<typeof prepareRelayEdit>>;
 
 export function SmtpConfiguration({ directory, label }: { directory: string; label: string }) {
+    const administrativeAccess = useAdministrativeAccess();
     const [settings, setSettings] = useState<Settings | "error" | null>(null);
-    const [selectedEncryption, setSelectedEncryption] = useState<string>();
-    const [selectedVerification, setSelectedVerification] = useState<boolean>();
+    const [server, setServer] = useState("");
+    const [port, setPort] = useState("");
+    const [baseline, setBaseline] = useState<Baseline | string>();
+    const [revision, setRevision] = useState(0);
+    const [saving, setSaving] = useState(false);
+    const [notice, setNotice] = useState<{ variant: "success" | "danger"; title: string }>();
+    const reload = useCallback(() => {
+        setBaseline(undefined);
+        setNotice(undefined);
+        setRevision(value => value + 1);
+    }, []);
 
     useEffect(() => {
         let active = true;
         const request = readSmtpSettings(directory);
+        setBaseline(undefined);
         request.result.then(values => {
-            if (active)
-                setSettings(values);
+            if (!active)
+                return;
+            setSettings(values);
+            setServer(values.destination?.server ?? "");
+            setPort(values.destination?.port ?? "");
+            if (administrativeAccess)
+                prepareRelayEdit(directory, values).then(snapshot => {
+                    if (active)
+                        setBaseline(snapshot);
+                }, error => {
+                    if (active)
+                        setBaseline(relayPreflightMessage(error));
+                });
         }, error => {
             if (active) {
                 console.warn("Unable to read Postfix SMTP settings:", error);
@@ -39,18 +64,48 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
             active = false;
             request.cancel();
         };
-    }, [directory]);
+    }, [directory, administrativeAccess, revision]);
 
     if (settings === null)
         return <div role="status"><EmptyStatePanel loading paragraph={_("Reading Postfix SMTP settings…")} /></div>;
     if (settings === "error")
-        return <Alert variant="danger" isInline title={_("Unable to read Postfix SMTP settings")} />;
+        return (
+            <Alert
+                variant="danger"
+                isInline
+                title={_("Unable to read Postfix SMTP settings")}
+                actionLinks={<Button variant="link" isInline onClick={reload}>{_("Retry")}</Button>}
+            />
+        );
 
     const { destination, tls, authentication } = settings;
     const unsupported = _("Not represented in this form");
-    const encryption = selectedEncryption ?? tls?.encryption ?? "unsupported";
+    const encryption = tls?.encryption ?? "unsupported";
     const requiresTls = encryption === "encrypt" || encryption === "implicit";
-    const verification = tls === null ? null : requiresTls && (selectedVerification ?? (tls.verification !== null));
+    const verification = tls === null ? null : requiresTls && tls.verification !== null;
+    const editable = administrativeAccess === true && !!baseline && typeof baseline !== "string" && !saving && notice?.variant !== "danger";
+    const dirty = !!destination && (server !== destination.server || port !== destination.port);
+    const invalid = editable && dirty ? validateRelay(server, port, tls) : undefined;
+    const canSave = editable && dirty && !invalid;
+    async function submit(event: React.FormEvent) {
+        event.preventDefault();
+        if (!canSave || !baseline || typeof baseline === "string")
+            return;
+        setSaving(true);
+        setNotice(undefined);
+        const error = await saveRelay(directory, baseline, port ? `${server}:${port}` : server);
+        setSaving(false);
+        if (error) {
+            setNotice({ variant: "danger", title: error });
+        } else {
+            reload();
+            setNotice({
+                variant: "success",
+                title: _("Relay settings saved to disk. If this instance is running, reload it separately to apply the change predictably."),
+            });
+        }
+    }
+
     let verificationDescription;
     if (tls === null)
         verificationDescription = unsupported;
@@ -65,37 +120,62 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
             <CardTitle component="h2">{label}</CardTitle>
             <CardBody>
                 <Stack hasGutter>
-                    <p>{_("This form shows instance-wide SMTP settings, not per-service overrides. Saving and credential entry are not available yet.")}</p>
+                    <p>{_("This form can save the instance-wide relay host and port only.")}</p>
                     <Alert variant="warning" isInline title={_("Changing an existing Postfix instance may affect other applications that use it.")} />
                     {(destination === null || tls === null || authentication === null) &&
                         <Alert variant="warning" isInline title={_("Some settings are not supported by this form")} />}
+                    {administrativeAccess === false &&
+                        <Alert variant="info" isInline title={_("Administrative access is required to save Postfix settings.")} />}
+                    {administrativeAccess === true && baseline === undefined &&
+                        <span role="status">{_("Checking whether relay settings can be edited…")}</span>}
+                    {administrativeAccess === true && typeof baseline === "string" &&
+                        <Alert
+variant="warning" isInline title={baseline}
+                               actionLinks={<Button variant="link" isInline onClick={reload}>{_("Reload settings")}</Button>}
+                        />}
+                    {notice &&
+                        <Alert
+variant={notice.variant} isInline title={notice.title}
+                               actionLinks={notice.variant === "danger"
+                                   ? <Button variant="link" isInline onClick={reload}>{_("Reload settings")}</Button>
+                                   : undefined}
+                        />}
                 </Stack>
             </CardBody>
             <CardBody>
-                <Form isHorizontal onSubmit={event => event.preventDefault()}>
+                <Form isHorizontal onSubmit={event => submit(event)}>
                     <FormGroup label={_("SMTP relay host")} fieldId="postfix-smtp-server">
                         <TextInput
                     id="postfix-smtp-server"
-                    defaultValue={destination?.server ?? ""}
+                    value={server}
                     placeholder={destination ? _("Not set") : unsupported}
-                    isDisabled={!destination}
+                    isDisabled={!editable}
+                    aria-describedby={invalid ? "postfix-relay-error" : undefined}
+                    onChange={(_event, value) => setServer(value)}
                         />
+                        <HelperText>
+                            <HelperTextItem>{_("Use brackets to connect directly to the relay instead of looking up MX records.")}</HelperTextItem>
+                            {!tls?.verification && tls?.encryption !== "implicit" &&
+                                <HelperTextItem>{_("Leave both fields empty to use normal Postfix routing.")}</HelperTextItem>}
+                        </HelperText>
                     </FormGroup>
                     <FormGroup label={_("SMTP port")} fieldId="postfix-smtp-port">
                         <TextInput
                     id="postfix-smtp-port"
-                    defaultValue={destination?.port ?? ""}
+                    value={port}
                     placeholder={destination ? _("Not set") : unsupported}
                     inputMode="numeric"
-                    isDisabled={!destination}
+                    isDisabled={!editable}
+                    aria-describedby={invalid ? "postfix-relay-error" : undefined}
+                    onChange={(_event, value) => setPort(value)}
                         />
+                        {invalid && <HelperText id="postfix-relay-error"><HelperTextItem variant="error">{invalid}</HelperTextItem></HelperText>}
                     </FormGroup>
                     <FormGroup label={_("Encryption")} fieldId="postfix-smtp-encryption">
                         <FormSelect
                     id="postfix-smtp-encryption"
                     value={encryption}
-                    isDisabled={tls === null}
-                    onChange={(_event, value) => setSelectedEncryption(value)}
+                    isDisabled
                         >
                             {tls === null && <FormSelectOption value="unsupported" label={unsupported} />}
                             <FormSelectOption value="" label={_("Not set (Postfix default)")} />
@@ -109,16 +189,15 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
                 id="postfix-smtp-verify"
                 label={_("Verify server certificate")}
                 isChecked={verification}
-                isDisabled={!requiresTls}
+                isDisabled
                 description={verificationDescription}
-                onChange={(_event, checked) => setSelectedVerification(checked)}
                     />
                     <Checkbox
                 id="postfix-smtp-authentication"
                 label={_("Use SMTP authentication")}
-                {...(authentication === null
-                    ? { isChecked: null, isDisabled: true, description: unsupported }
-                    : { defaultChecked: authentication })}
+                isChecked={authentication}
+                isDisabled
+                description={authentication === null ? unsupported : undefined}
                     />
                     <FormGroup label={_("Username")} fieldId="postfix-smtp-username">
                         <TextInput id="postfix-smtp-username" value="" isDisabled />
@@ -126,7 +205,7 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
                     <FormGroup label={_("Password")} fieldId="postfix-smtp-password">
                         <TextInput id="postfix-smtp-password" type="password" value="" isDisabled />
                     </FormGroup>
-                    <FormGroup><Button variant="primary" isDisabled>{_("Save")}</Button></FormGroup>
+                    <FormGroup><Button type="submit" variant="primary" isDisabled={!canSave} isLoading={saving}>{_("Save")}</Button></FormGroup>
                 </Form>
             </CardBody>
         </Card>

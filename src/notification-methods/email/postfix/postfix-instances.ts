@@ -123,7 +123,7 @@ function joinDirectory(parent: string, name: string) {
     return `${parent === "/" ? "" : parent}/${name}`;
 }
 
-async function resolvePaths(paths: string[], mode: "-e" | "-m") {
+export async function resolvePaths(paths: string[], mode: "-e" | "-m") {
     const output = await cockpit.spawn(["realpath", mode, "-z", "--", ...paths], { ...privileged, binary: true });
     const resolved = new TextDecoder("utf-8", { fatal: true }).decode(output)
             .split("\0");
@@ -173,7 +173,7 @@ async function checkPaths(list: InstanceList, primary: string[], reserved: strin
     return { paths, resolved };
 }
 
-function isProcessError(error: unknown, key: "problem" | "exit_status", value: string | number) {
+export function isProcessError(error: unknown, key: "problem" | "exit_status", value: string | number) {
     if (!error || typeof error !== "object")
         return false;
     return key === "problem"
@@ -190,7 +190,7 @@ function errorDetail(error: unknown) {
     return _("See the system journal for details.");
 }
 
-async function selinuxEnabled() {
+export async function selinuxEnabled() {
     try {
         await cockpit.spawn(["selinuxenabled"], privileged);
         return true;

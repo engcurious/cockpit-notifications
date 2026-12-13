@@ -5,7 +5,7 @@
 ### Email — Postfix
 
 - Investigate systemd integration and instance activation separately. Native discovery and creation of disabled instances are implemented.
-- Implement native SMTP credential management, configuration validation and saving, service management, and test email delivery incrementally.
+- Implement native SMTP encryption and certificate verification saving, credential management, service management, and test email delivery incrementally.
 
 ### Notification sources
 
@@ -13,8 +13,7 @@
 
 ## Architecture and technical improvements
 
-- Document the supported SMTP configuration subset; preserve unrelated settings and reject unsafe writes to complex configurations.
-- Before enabling Save, preserve `verify` versus `secure` and account for certificate trust and name-matching settings.
+- Before enabling TLS saving, preserve `verify` versus `secure` and account for certificate trust and name-matching settings.
 - Reevaluate native JSON output (`postmulti -j`, `postconf -j`, Postfix 3.11+) once the minimum supported version is established. Retain text parsing until switching is justified.
 - Reevaluate Cockpit shared hooks when they can be used without adding `dequal`; retain the lightweight React subscriptions for location and administrative access.
 - Recheck upstream package-query limitations at the next Cockpit pin update: PackageKit non-success `Finished` without `ErrorCode`, mandatory `superuser: "try"`, and DNF5 scope `all` potentially loading repository metadata.
@@ -24,6 +23,7 @@
 
 - Establish a tested distribution and version matrix, including older Postfix and Cockpit/bridge versions; document minimum supported versions and update the current Cockpit 137 manifest requirement.
 - Verify `/usr/sbin/postmulti`, `/usr/sbin/postconf`, and `/usr/sbin/postfix` on supported distributions. Fedora 45 paths are confirmed; Debian/Ubuntu package lists are not runtime verification. Verify native `status` diagnostics across Postfix releases and Cockpit bridges.
+- Verify relay editing on the supported distribution matrix, including Postfix override output, the file metadata probes (`stat`, `getfattr`, `sha256sum`), and SELinux policy for temporary files. Where metadata cannot be verified, saving is disabled.
 - Verify create preflight against older Cockpit bridges (`fsinfo` with `follow: false`) and other distributions' `realpath` options and Postfix package prototypes.
 - Verify scoped SELinux relabeling on other enabled and permissive systems, missing-tool and relabel failure handling, and policy for nonstandard paths. Correct labels alone do not establish that a secondary can run under enforcing SELinux.
 - Recheck invalid percent escapes in deep links after updating Cockpit. Cockpit 374's shell can reject these before the app opens.
@@ -42,6 +42,7 @@
 - Verify runtime status on disposable systems with a running primary, a directly started disabled secondary, a stale PID file, and a broken queue. Verify the enabled column on a real single-instance host before and after multi-instance initialization.
 - Verify first-time initialization end to end through Cockpit on a disposable uninitialized host under enforcing SELinux. The VM's live primary was not reset; first-time native creation was verified against a disposable configuration and the consent UI was exercised with simulated responses.
 - Verify advanced relay routing, TLS policy maps, verified STARTTLS, implicit TLS, and legacy TLS settings. Per-service overrides remain out of scope.
+- Add automated relay-save coverage for validation, administrative access, out-of-band changes, native write failure, and unsuccessful read-back.
 - Verify real empty, non-empty, and inaccessible residual configuration files, including older bridges' `fsinfo` support.
 - Complete light and dark theme verification, including installer and warning/error states.
 - Run these checks against the supported distribution/version matrix.
@@ -58,6 +59,8 @@
 - Disposable namespace, Fedora 45 / Postfix 3.11.7: first-time initialization and creation ran through the app's operation against native Postfix with no live configuration changes. Predicted paths matched native results for nonstandard queue/data layouts, trailing slashes, and symlinked parent and leaf paths. Verified that missing consent and an occupied dangling symlink prevented writes. SELinux was simulated as disabled in this isolated check.
 - Live browser simulations verified one write despite repeated submission or navigation away and back, blocked Escape while writing, explicit first-time consent, cancellation before writes, a creation failure after initialization, and recovery from stale discovery.
 - Instance status, Fedora 45 / Cockpit 374: the primary and four disabled secondaries matched native enablement and stopped status. Switching to limited access kept the enabled values and replaced runtime values with an access notice. Browser simulations covered running, errors and permission denial, lone-primary enablement, and status refresh after simulated creation. No Postfix configuration or service state changed.
+- Relay save, Fedora 45 / Postfix 3.11.7: native writes on a disposable configuration preserved unrelated parameters, mode, owner, and SELinux label across inode replacement. Direct and MX destinations and clearing the relay read back correctly. A blocked temporary path produced a write failure without modifying `main.cf`. The peer fixture and live configurations were unchanged.
+- Relay save, Cockpit 374: verified unchanged and invalid drafts and real limited access in the running app. Intercepted writes exercised valid submissions, pending state, external conflicts, write and read-back failures, clearing the relay, and an advanced service override. No live write was sent.
 
 ## Build and release infrastructure
 

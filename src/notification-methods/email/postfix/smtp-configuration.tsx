@@ -15,7 +15,7 @@ import cockpit from 'cockpit';
 import { EmptyStatePanel } from 'cockpit-components-empty-state';
 
 import { useAdministrativeAccess } from './postfix.jsx';
-import { getSmtpChanges, prepareSmtpEdit, readSmtpSettings, saveSmtpSettings, smtpPreflightMessage, type Encryption } from './smtp-settings.js';
+import { getSmtpChanges, prepareSmtpEdit, readSmtpSettings, requiresTls, saveSmtpSettings, smtpPreflightMessage, type Encryption } from './smtp-settings.js';
 
 const _ = cockpit.gettext;
 type Settings = Awaited<ReturnType<typeof readSmtpSettings>["result"]>;
@@ -34,6 +34,7 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
     const [server, setServer] = useState("");
     const [port, setPort] = useState("");
     const [encryption, setEncryption] = useState<Encryption>("");
+    const [verify, setVerify] = useState(false);
     const [baseline, setBaseline] = useState<Baseline | string>();
     const [revision, setRevision] = useState(0);
     const [saving, setSaving] = useState(false);
@@ -55,6 +56,7 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
             setServer(values.destination?.server ?? "");
             setPort(values.destination?.port ?? "");
             setEncryption(values.tls?.encryption ?? "");
+            setVerify(Boolean(values.tls?.verification));
             if (administrativeAccess)
                 prepareSmtpEdit(directory, values).then(snapshot => {
                     if (active)
@@ -89,19 +91,20 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
 
     const { destination, tls, authentication } = settings;
     const unsupported = _("Not represented in this form");
-    const requiresTls = encryption === "encrypt" || encryption === "implicit";
-    const verification = tls === null ? null : tls.verification !== null;
+    const mandatory = requiresTls(encryption);
+    const verification = tls === null ? null : verify;
+    const trustIssue = typeof baseline === "object" ? baseline.trustIssue : undefined;
     const editable = administrativeAccess === true && !!baseline && typeof baseline !== "string" && !saving && notice?.variant !== "danger";
-    const draft = editable ? getSmtpChanges(settings, server, port, encryption) : undefined;
+    const draft = editable ? getSmtpChanges(settings, server, port, encryption, verify) : undefined;
     const invalid = draft?.error;
-    const canSave = !!draft?.changes?.length;
+    const canSave = !!draft?.changes?.length && (!verify || !trustIssue);
     async function submit(event: React.FormEvent) {
         event.preventDefault();
-        if (!draft?.changes?.length || !baseline || typeof baseline === "string")
+        if (!canSave || !draft?.changes?.length || !baseline || typeof baseline === "string")
             return;
         setSaving(true);
         setNotice(undefined);
-        const error = await saveSmtpSettings(directory, baseline, draft.changes);
+        const error = await saveSmtpSettings(directory, baseline, draft);
         setSaving(false);
         if (error) {
             setNotice({ variant: "danger", title: error });
@@ -117,18 +120,20 @@ export function SmtpConfiguration({ directory, label }: { directory: string; lab
     let verificationDescription;
     if (tls === null)
         verificationDescription = unsupported;
-    else if (!requiresTls)
+    else if (!mandatory)
         verificationDescription = _("Certificate verification requires mandatory encryption.");
+    else if (trustIssue)
+        verificationDescription = trustIssue;
     else if (verification && tls.verification === "verify")
         verificationDescription = _("Postfix verify policy (normally matches the server hostname).");
-    else if (verification && tls.verification === "secure")
+    else if (verification)
         verificationDescription = _("Postfix secure policy (normally matches the next-hop domain).");
     return (
         <Card>
             <CardTitle component="h2">{label}</CardTitle>
             <CardBody>
                 <Stack hasGutter>
-                    <p>{_("This form can save the instance-wide relay host, port, and encryption settings.")}</p>
+                    <p>{_("This form can save the instance-wide relay, encryption, and certificate verification settings.")}</p>
                     <Alert variant="warning" isInline title={_("Changing an existing Postfix instance may affect other applications that use it.")} />
                     {(destination === null || tls === null || authentication === null) &&
                         <Alert variant="warning" isInline title={_("Some settings are not supported by this form")} />}
@@ -163,7 +168,7 @@ variant={notice.variant} isInline title={notice.title}
                         />
                         <HelperText>
                             <HelperTextItem>{_("Use brackets to connect directly to the relay instead of looking up MX records.")}</HelperTextItem>
-                            {!tls?.verification && encryption !== "implicit" &&
+                            {!verify && encryption !== "implicit" &&
                                 <HelperTextItem>{_("Leave both fields empty to use normal Postfix routing.")}</HelperTextItem>}
                         </HelperText>
                     </FormGroup>
@@ -206,8 +211,9 @@ variant={notice.variant} isInline title={notice.title}
                 id="postfix-smtp-verify"
                 label={_("Verify server certificate")}
                 isChecked={verification}
-                isDisabled
+                isDisabled={!editable || !mandatory || (!verify && !!trustIssue)}
                 description={verificationDescription}
+                onChange={(_event, checked) => setVerify(checked)}
                     />
                     <Checkbox
                 id="postfix-smtp-authentication"

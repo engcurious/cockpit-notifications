@@ -4,6 +4,7 @@ import cockpit from 'cockpit';
 import { fsinfo } from 'cockpit/fsinfo';
 
 import { discoverInstances, isProcessError, resolvePaths, selinuxEnabled } from './postfix-instances.js';
+import { smtpTrustError, trustParameters } from './smtp-trust.js';
 
 const _ = cockpit.gettext;
 const postconf = "/usr/sbin/postconf";
@@ -22,6 +23,11 @@ const duplicateSetting = new RegExp(`\\boverriding earlier entry:\\s*(?:${savedP
 
 export type Encryption = "" | "none" | "may" | "encrypt" | "implicit";
 type SmtpChanges = (readonly [typeof savedParameters[number], string])[];
+const outboundFields = ["smtp/unix/command", "relay/unix/command", "smtp/unix/chroot", "relay/unix/chroot"] as const;
+
+export function requiresTls(encryption: Encryption) {
+    return encryption === "encrypt" || encryption === "implicit";
+}
 
 function readValues<K extends string>(output: string, keys: readonly K[]) {
     const lines = output.split("\n");
@@ -31,7 +37,7 @@ function readValues<K extends string>(output: string, keys: readonly K[]) {
         if (line === undefined)
             throw new Error(`Missing Postfix parameter: ${parameter}`);
         return [parameter, line.slice(prefix.length).trim()];
-    }));
+    })) as Record<K, string>;
 }
 
 function parseSettings(output: string) {
@@ -119,26 +125,27 @@ const unsupported = () => _("This instance has settings that make it unsafe to e
 const changed = () => _("The Postfix configuration changed. Reload the settings before saving.");
 const pendingSaves = new Set<string>();
 
-export function getSmtpChanges(settings: Settings, server: string, port: string, encryption: Encryption) {
+export function getSmtpChanges(settings: Settings, server: string, port: string, encryption: Encryption, verify: boolean) {
     const { destination, tls, values } = settings;
     if (!destination || !tls || (encryption === "" && tls.encryption !== ""))
         return { error: unsupported() };
-    if (tls.verification && encryption !== "encrypt" && encryption !== "implicit")
-        return { error: _("Keep mandatory encryption to preserve the existing certificate verification policy.") };
-    const error = validateRelay(server, port, { ...tls, encryption });
+    if (verify && !requiresTls(encryption))
+        return { error: _("Certificate verification requires mandatory encryption.") };
+    const verification = verify ? tls.verification ?? "secure" : null;
+    const error = validateRelay(server, port, { verification, encryption });
     if (error)
         return { error };
 
     // An unchanged default or verification policy must not become an explicit TLS setting.
     const proposed = {
         relayhost: port ? `${server}:${port}` : server,
-        smtp_tls_security_level: tls.verification ?? (encryption === "implicit" ? "encrypt" : encryption),
+        smtp_tls_security_level: verification ?? (encryption === "implicit" ? "encrypt" : encryption),
         smtp_tls_wrappermode: encryption === "implicit" ? "yes" : "no",
     };
     const changes: SmtpChanges = savedParameters
             .filter(key => proposed[key] !== (key === "relayhost" ? values[key] : values[key].toLowerCase()))
             .map(key => [key, proposed[key]]);
-    return { changes };
+    return { changes, verify };
 }
 
 async function configurationRevision(directory: string, selinux: boolean, afterWrite = false) {
@@ -203,7 +210,7 @@ export async function prepareSmtpEdit(directory: string, settings: Settings) {
     const revision = await configurationRevision(directory, selinux);
     const [current, extra, overrides, repeatedSetting] = await Promise.all([
         readSmtpSettings(directory).result,
-        cockpit.spawn([postconf, "-c", directory, ...extraPolicy], privileged),
+        cockpit.spawn([postconf, "-c", directory, ...extraPolicy, ...trustParameters], privileged),
         cockpit.spawn([postconf, "-c", directory, "-P", "-H"], privileged),
         new Promise<boolean>((resolve, reject) => {
             cockpit.spawn([postconf, "-c", directory, "-n", ...savedParameters], { ...privileged, err: "message" })
@@ -212,7 +219,7 @@ export async function prepareSmtpEdit(directory: string, settings: Settings) {
         }),
     ]);
     const policy = readValues(extra, extraPolicy);
-    const managed = new Set<string>([...parameters, ...extraPolicy]);
+    const managed = new Set<string>([...parameters, ...extraPolicy, ...trustParameters]);
     if (repeatedSetting || policy.smtp_tls_trust_anchor_file || policy.smtp_tls_verify_cert_match !== "hostname" ||
         !/^nexthop\s*,\s*dot-nexthop$/.test(policy.smtp_tls_secure_cert_match) ||
         overrides.trim().split("\n")
@@ -222,14 +229,18 @@ export async function prepareSmtpEdit(directory: string, settings: Settings) {
                 /^(smtp_tls_|smtp_sasl_|tls_)/.test(parameter));
                 }))
         throw new UnsupportedRelay(unsupported());
-    const commands = await cockpit.spawn([postconf, "-c", directory, "-F", "-h", "smtp/unix/command", "relay/unix/command"], privileged);
-    const outbound = commands.trim().split("\n");
-    if (outbound.length !== 2 || outbound.some(command => !/^smtp(?:\s+-o\s+syslog_name=\S+)?$/.test(command)))
+    const fields = readValues(await cockpit.spawn([postconf, "-c", directory, "-F", ...outboundFields], privileged), outboundFields);
+    const chrootFlags = [fields["smtp/unix/chroot"], fields["relay/unix/chroot"]];
+    if ([fields["smtp/unix/command"], fields["relay/unix/command"]].some(command => !/^smtp(?:\s+-o\s+syslog_name=\S+)?$/.test(command)) ||
+        chrootFlags.some(flag => flag !== "n" && flag !== "y" && flag !== "-"))
         throw new UnsupportedRelay(unsupported());
+    // Postfix 3.x defaults an unspecified master.cf chroot field to "n".
+    const trust = { ...readValues(extra, trustParameters), chroot: chrootFlags.includes("y") };
+    const trustIssue = await smtpTrustError(trust);
     if (JSON.stringify(current.values) !== JSON.stringify(settings.values) ||
         revision !== await configurationRevision(directory, selinux))
         throw new RelayConflict(changed());
-    return { revision, selinux };
+    return { revision, selinux, trust, trustIssue };
 }
 
 export function smtpPreflightMessage(error: unknown) {
@@ -241,15 +252,22 @@ export function smtpPreflightMessage(error: unknown) {
     return _("Unable to check whether the Postfix configuration can be edited. See the system journal for details.");
 }
 
-export async function saveSmtpSettings(directory: string, baseline: Awaited<ReturnType<typeof prepareSmtpEdit>>, changes: SmtpChanges) {
+export async function saveSmtpSettings(directory: string, baseline: Awaited<ReturnType<typeof prepareSmtpEdit>>,
+    { changes, verify }: { changes: SmtpChanges; verify: boolean }) {
     if (pendingSaves.has(directory))
         return _("Another save for this Postfix instance is in progress.");
     pendingSaves.add(directory);
     let phase: "preflight" | "write" | "verify" = "preflight";
     try {
         const list = await discoverInstances(true).result;
-        if (!list.instances.some(instance => instance.directory === directory) ||
-            baseline.revision !== await configurationRevision(directory, baseline.selinux))
+        if (!list.instances.some(instance => instance.directory === directory))
+            throw new RelayConflict(changed());
+        if (verify) {
+            const trustIssue = await smtpTrustError(baseline.trust);
+            if (trustIssue)
+                return trustIssue;
+        }
+        if (baseline.revision !== await configurationRevision(directory, baseline.selinux))
             throw new RelayConflict(changed());
         phase = "write";
         await cockpit.spawn([postconf, "-c", directory, "-e", ...changes.map(([key, value]) => `${key}=${value}`)], privileged);

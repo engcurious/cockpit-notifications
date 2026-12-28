@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="addon">
+  <id>org.cockpit_project.notifications</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Cockpit Notifications</name>
+  <summary>System notifications for Cockpit</summary>
+  <description>
+    <p>Cockpit Notifications is in early development. The example page displays the system hostname and updates when it changes.</p>
+  </description>
+  <extends>org.cockpit_project.cockpit</extends>
+  <launchable type="cockpit-manifest">notifications</launchable>
+  <url type="homepage">https://github.com/engcurious/cockpit-notifications</url>
+  <url type="bugtracker">https://github.com/engcurious/cockpit-notifications/issues</url>
+  <developer id="io.github.engcurious">
+    <name>engcurious</name>
+  </developer>
+</component>

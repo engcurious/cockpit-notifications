@@ -1,8 +1,8 @@
-# starter-kit German translations
+# notifications German translations
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: starter-kit 1.0\n"
+"Project-Id-Version: notifications 1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2022-03-09 16:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -14,26 +14,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1\n"
 
-#: src/index.html:20
-msgid "Cockpit Starter Kit"
-msgstr "Cockpit Bausatz"
+#: src/index.html:20 src/app.tsx:28 org.cockpit_project.notifications.metainfo.xml:5
+msgid "Cockpit Notifications"
+msgstr "Cockpit Benachrichtigungen"
 
-#: src/app.jsx:43
+#: src/app.tsx:32
 msgid "Running on $0"
 msgstr "Läuft auf $0"
 
-#: org.cockpit-project.starter-kit.metainfo.xml:6
-msgid "Scaffolding for a cockpit module"
-msgstr "Gerüst für ein Cockpit-Modul"
+#: org.cockpit_project.notifications.metainfo.xml:6
+msgid "System notifications for Cockpit"
+msgstr "Systembenachrichtigungen für Cockpit"
 
-#: org.cockpit-project.starter-kit.metainfo.xml:8
-msgid "Scaffolding for a cockpit module."
-msgstr "Gerüst für ein Cockpit-Modul."
+#: org.cockpit_project.notifications.metainfo.xml:8
+msgid "Cockpit Notifications is in early development. The example page displays the system hostname and updates when it changes."
+msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Beispielseite zeigt den Hostnamen des Systems an und aktualisiert ihn bei Änderungen."
 
-#: src/manifest.json:0 org.cockpit-project.starter-kit.metainfo.xml:5
-msgid "Starter Kit"
-msgstr "Bausatz"
+#: src/manifest.json:0
+msgid "Notifications"
+msgstr "Benachrichtigungen"
 
-#: src/app.jsx:29
+#: src/app.tsx:17
 msgid "Unknown"
 msgstr "Unbekannt"

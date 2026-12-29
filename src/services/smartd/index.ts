@@ -2,6 +2,7 @@
 
 import cockpit from 'cockpit';
 import type { Service } from '../types.js';
+import { watchNotifications } from './configuration.js';
 
 export const smartd: Service = {
     id: "smartd",
@@ -9,4 +10,5 @@ export const smartd: Service = {
     description: () => cockpit.gettext("Disk health monitoring"),
     isInstalled: manager => manager.is_installed(["smartmontools"]),
     units: ["smartd.service"],
+    watchNotifications,
 };

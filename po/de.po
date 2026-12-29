@@ -18,11 +18,11 @@ msgstr ""
 msgid "Cockpit Notifications"
 msgstr "Cockpit Benachrichtigungen"
 
-#: src/app.tsx:79
+#: src/app.tsx:80
 msgid "Service Settings"
 msgstr "Diensteinstellungen"
 
-#: src/app.tsx:135 src/service-page.tsx:31
+#: src/app.tsx:141 src/service-page.tsx:31
 msgid "Notification Settings"
 msgstr "Benachrichtigungseinstellungen"
 
@@ -34,7 +34,7 @@ msgstr "Systembenachrichtigungen für Cockpit"
 msgid "Cockpit Notifications is in early development. The page has sections for service settings and notification settings."
 msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Seite enthält Bereiche für Diensteinstellungen und Benachrichtigungseinstellungen."
 
-#: src/manifest.json:0 src/app.tsx:100 src/service-page.tsx:23
+#: src/manifest.json:0 src/app.tsx:101 src/service-page.tsx:23
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
@@ -42,7 +42,7 @@ msgstr "Benachrichtigungen"
 msgid "Software RAID monitoring"
 msgstr "Software-RAID-Überwachung"
 
-#: src/services/smartd/index.ts:9
+#: src/services/smartd/index.ts:10
 msgid "Disk health monitoring"
 msgstr "Überwachung des Festplattenzustands"
 
@@ -70,23 +70,23 @@ msgstr "Hochverfügbarkeit"
 msgid "Log rotation"
 msgstr "Protokollrotation"
 
-#: src/app.tsx:59
+#: src/app.tsx:60
 msgid "Service"
 msgstr "Dienst"
 
-#: src/app.tsx:59
+#: src/app.tsx:60
 msgid "Description"
 msgstr "Beschreibung"
 
-#: src/app.tsx:98
+#: src/app.tsx:99
 msgid "Installed services"
 msgstr "Installierte Dienste"
 
-#: src/app.tsx:100
+#: src/app.tsx:101
 msgid "Service Status"
 msgstr "Dienststatus"
 
-#: src/app.tsx:101
+#: src/app.tsx:102
 msgid "Actions"
 msgstr "Aktionen"
 
@@ -94,35 +94,35 @@ msgstr "Aktionen"
 msgid "Breadcrumb"
 msgstr "Brotkrumennavigation"
 
-#: src/app.tsx:108
+#: src/app.tsx:113
 msgid "Edit $0"
 msgstr "$0 bearbeiten"
 
-#: src/app.tsx:111
+#: src/app.tsx:116
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: src/app.tsx:121
+#: src/app.tsx:127
 msgid "Not installed ($0)"
 msgstr "Nicht installiert ($0)"
 
-#: src/app.tsx:123
+#: src/app.tsx:129
 msgid "Not installed"
 msgstr "Nicht installiert"
 
-#: src/app.tsx:82
+#: src/app.tsx:83
 msgid "Checking installed services"
 msgstr "Installierte Dienste werden ermittelt"
 
-#: src/app.tsx:91
+#: src/app.tsx:92
 msgid "PackageKit is required to detect installed services"
 msgstr "PackageKit ist erforderlich, um installierte Dienste zu erkennen"
 
-#: src/app.tsx:92
+#: src/app.tsx:93
 msgid "Installation status unknown for $0"
 msgstr "Installationsstatus unbekannt für $0"
 
-#: src/app.tsx:99
+#: src/app.tsx:100
 msgid "No installed services found"
 msgstr "Keine installierten Dienste gefunden"
 
@@ -158,6 +158,22 @@ msgstr "Wird gestoppt"
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: src/service-status.tsx:72
+#: src/notification-status.tsx:20
+msgid "Loading notification status"
+msgstr "Benachrichtigungsstatus wird geladen"
+
+#: src/notification-status.tsx:22
+msgid "Enabled"
+msgstr "Aktiviert"
+
+#: src/notification-status.tsx:24
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: src/notification-status.tsx:26
+msgid "Partial"
+msgstr "Teilweise"
+
+#: src/service-status.tsx:72 src/notification-status.tsx:28
 msgid "Unknown"
 msgstr "Unbekannt"

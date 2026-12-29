@@ -3,6 +3,7 @@
 import type { PackageManager } from '_internal/packagemanager-abstract';
 
 export type UnitStatus = "loading" | "unavailable" | "scheduled" | "running" | "stopped" | "starting" | "stopping" | "failed" | "unknown";
+export type NotificationState = "enabled" | "disabled" | "partial" | "unknown";
 
 export interface Service {
     id: string;
@@ -11,4 +12,5 @@ export interface Service {
     isInstalled: (manager: PackageManager) => Promise<boolean>;
     units: string[];
     combineStatus?: (statuses: UnitStatus[]) => UnitStatus;
+    watchNotifications?: (update: (state: NotificationState) => void) => () => void;
 }

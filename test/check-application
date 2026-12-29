@@ -64,7 +64,11 @@ class TestApplication(testlib.MachineCase):
                     b.wait_text_matches(status, "^(Scheduled|Running|Stopped|Starting|Stopping|Failed)$")
                 else:
                     b.wait_text_matches(status, "^(Running|Stopped|Starting|Stopping|Failed)$")
-                b.wait_text(f"{row} td:nth-child(4)", "—")
+                notifications = f"{row} td:nth-child(4)"
+                if name == "smartd":
+                    b.wait_text_matches(notifications, "^(Enabled|Disabled|Partial|Unknown)$")
+                else:
+                    b.wait_text(notifications, "—")
                 edit = f"{row} button:enabled"
                 b.wait_text(edit, "Edit")
                 b.wait_attr(edit, "aria-label", f"Edit {name}")
@@ -81,6 +85,8 @@ class TestApplication(testlib.MachineCase):
                 b.click("nav a")
                 b.wait_visible(installed)
                 b.wait_not_present("h1")
+                if name == "smartd":
+                    b.wait_text_matches(notifications, "^(Enabled|Disabled|Partial|Unknown)$")
         else:
             b.wait_not_present(installed)
             b.wait_in_text(".pf-v6-c-card:first-child", "No installed services found")
@@ -140,6 +146,10 @@ class TestApplication(testlib.MachineCase):
         self.assertFalse(b.is_present(warning), "Unexpected installation detection failure")
         if installed_names:
             b.wait_in_text('table[aria-label="Installierte Dienste"]', "Dienststatus")
+            if expected["smartd"]:
+                i = installed_names.index("smartd") + 1
+                row = f'table[aria-label="Installierte Dienste"] tbody:nth-of-type({i}) tr'
+                b.wait_text_matches(f"{row} td:nth-child(4)", "^(Aktiviert|Deaktiviert|Teilweise|Unbekannt)$")
         else:
             b.wait_in_text(".pf-v6-c-card:first-child", "Keine installierten Dienste gefunden")
         if missing_names:

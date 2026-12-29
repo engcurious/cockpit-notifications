@@ -19,6 +19,7 @@ import { useInit, usePageLocation } from 'hooks';
 import { getPackageManager, PackageManagerName } from 'packagemanager';
 
 import { services } from './services/index.js';
+import { NotificationStatus } from './notification-status.js';
 import { ServicePage } from './service-page.js';
 import { ServiceStatus } from './service-status.js';
 
@@ -72,7 +73,7 @@ export const Application = () => {
         <Page className='pf-m-no-sidebar'>
             <PageSection>
                 {selected && <ServicePage service={selected} />}
-                {/* Keep the systemd proxies mounted when navigating between pages. */}
+                {/* Keep service monitors mounted when navigating between pages. */}
                 <div hidden={!!selected}>
                     <Stack hasGutter>
                         <Card>
@@ -101,18 +102,23 @@ export const Application = () => {
                                         { title: "", props: { "aria-label": _("Actions") } }]}
                                     rows={installed.map(service => ({
                                         props: { key: service.id },
-                                        columns: [service.name, service.description(), <ServiceStatus key={service.id} service={service} />, "—", {
-                                            title: (
-                                                <Button
-                                                    variant="link"
-                                                    aria-label={cockpit.format(_("Edit $0"), service.name)}
-                                                    onClick={() => cockpit.location.go(["services", service.id])}
-                                                >
-                                                    { _("Edit") }
-                                                </Button>
-                                            ),
-                                            props: { isActionCell: true },
-                                        }],
+                                        columns: [
+                                            service.name, service.description(),
+                                            <ServiceStatus key="status" service={service} />,
+                                            <NotificationStatus key="notifications" service={service} />,
+                                            {
+                                                title: (
+                                                    <Button
+                                                        variant="link"
+                                                        aria-label={cockpit.format(_("Edit $0"), service.name)}
+                                                        onClick={() => cockpit.location.go(["services", service.id])}
+                                                    >
+                                                        { _("Edit") }
+                                                    </Button>
+                                                ),
+                                                props: { isActionCell: true },
+                                            },
+                                        ],
                                     }))}
                                 />
                             )}

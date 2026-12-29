@@ -27,10 +27,18 @@ class TestApplication(testlib.MachineCase):
         warning = ".pf-v6-c-card .pf-v6-c-alert__title"
         with b.wait_timeout(120):
             b.wait_not_present(pending)
-        self.assertFalse(b.is_present(warning), "Unexpected installation detection failure")
 
         # Compare with the test host's package database independently of Cockpit.
         packages = set(self.machine.execute(r"rpm -qa --qf '%{NAME}\n'").splitlines())
+        if "PackageKit" not in packages:
+            b.wait_count(warning, 1)
+            b.wait_in_text(warning, "PackageKit is required to detect installed services")
+            b.wait_not_present(installed)
+            b.wait_not_present(missing)
+            b.wait_not_present(toggle)
+            return
+
+        self.assertFalse(b.is_present(warning), "Unexpected installation detection failure")
         expected = {
             "mdadm": "mdadm" in packages,
             "smartd": "smartmontools" in packages,

@@ -16,7 +16,7 @@ import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 import cockpit from 'cockpit';
 import { ListingTable } from 'cockpit-components-table';
 import { useInit } from 'hooks';
-import { getPackageManager } from 'packagemanager';
+import { getPackageManager, PackageManagerName } from 'packagemanager';
 
 import { services } from './services/index.js';
 
@@ -27,16 +27,16 @@ export const Application = () => {
     const [unavailable, setUnavailable] = useState(false);
 
     useInit(async () => {
-        let manager;
-        try {
-            manager = await getPackageManager();
-        } catch (error) {
-            console.warn("Package manager unavailable", error);
+        const manager = await getPackageManager(true).catch(error => {
+            console.warn("PackageKit unavailable", error);
+            return null;
+        });
+        // Cockpit can return a previously cached manager before checking the flag.
+        if (manager?.name !== PackageManagerName.PACKAGEKIT) {
             setUnavailable(true);
             return;
         }
 
-        // Each check opens a backend transaction or session. Run one at a time.
         for (const service of services) {
             let result: boolean | "unknown";
             try {
@@ -72,7 +72,7 @@ export const Application = () => {
                                     isInline
                                     variant="warning"
                                     title={unavailable
-                                        ? _("Cannot check installed services because the package manager is unavailable")
+                                        ? _("PackageKit is required to detect installed services")
                                         : cockpit.format(_("Installation status unknown for $0"), unknown.map(service => service.name).join(", "))}
                                 />
                             </CardBody>

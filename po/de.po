@@ -107,8 +107,8 @@ msgid "Checking installed services"
 msgstr "Installierte Dienste werden ermittelt"
 
 #: src/app.tsx:75
-msgid "Cannot check installed services because the package manager is unavailable"
-msgstr "Die installierten Dienste können nicht ermittelt werden, da die Paketverwaltung nicht verfügbar ist"
+msgid "PackageKit is required to detect installed services"
+msgstr "PackageKit ist erforderlich, um installierte Dienste zu erkennen"
 
 #: src/app.tsx:76
 msgid "Installation status unknown for $0"

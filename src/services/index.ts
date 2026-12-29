@@ -12,9 +12,9 @@ import { logrotate } from './logrotate/index.js';
 const definitions = [mdadm, smartd, auditd, nut, crond, dnfAutomatic, keepalived, logrotate];
 
 // Temporary grouping for the sample layout.
-const installed = new Set([mdadm, smartd, auditd]);
+const installed = new Set([smartd, auditd]);
 
 export const services = definitions.map(service => ({
     ...service,
-    installed: installed.has(service),
+    sampleInstalled: installed.has(service),
 }));

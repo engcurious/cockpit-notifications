@@ -8,4 +8,5 @@ export const logrotate: Service = {
     name: "logrotate",
     description: () => cockpit.gettext("Log rotation"),
     isInstalled: manager => manager.is_installed(["logrotate"]),
+    units: ["logrotate.timer"],
 };

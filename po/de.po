@@ -18,11 +18,11 @@ msgstr ""
 msgid "Cockpit Notifications"
 msgstr "Cockpit Benachrichtigungen"
 
-#: src/app.tsx:63
+#: src/app.tsx:64
 msgid "Service Settings"
 msgstr "Diensteinstellungen"
 
-#: src/app.tsx:111
+#: src/app.tsx:112
 msgid "Notification Settings"
 msgstr "Benachrichtigungseinstellungen"
 
@@ -34,7 +34,7 @@ msgstr "Systembenachrichtigungen für Cockpit"
 msgid "Cockpit Notifications is in early development. The page has sections for service settings and notification settings."
 msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Seite enthält Bereiche für Diensteinstellungen und Benachrichtigungseinstellungen."
 
-#: src/manifest.json:0 src/app.tsx:84
+#: src/manifest.json:0 src/app.tsx:85
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
@@ -70,50 +70,86 @@ msgstr "Hochverfügbarkeit"
 msgid "Log rotation"
 msgstr "Protokollrotation"
 
-#: src/app.tsx:56
+#: src/app.tsx:57
 msgid "Service"
 msgstr "Dienst"
 
-#: src/app.tsx:56
+#: src/app.tsx:57
 msgid "Description"
 msgstr "Beschreibung"
 
-#: src/app.tsx:82
+#: src/app.tsx:83
 msgid "Installed services"
 msgstr "Installierte Dienste"
 
-#: src/app.tsx:84
+#: src/app.tsx:85
 msgid "Service Status"
 msgstr "Dienststatus"
 
-#: src/app.tsx:85
+#: src/app.tsx:86
 msgid "Actions"
 msgstr "Aktionen"
 
-#: src/app.tsx:89
+#: src/app.tsx:90
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: src/app.tsx:97
+#: src/app.tsx:98
 msgid "Not installed ($0)"
 msgstr "Nicht installiert ($0)"
 
-#: src/app.tsx:99
+#: src/app.tsx:100
 msgid "Not installed"
 msgstr "Nicht installiert"
 
-#: src/app.tsx:66
+#: src/app.tsx:67
 msgid "Checking installed services"
 msgstr "Installierte Dienste werden ermittelt"
 
-#: src/app.tsx:75
+#: src/app.tsx:76
 msgid "PackageKit is required to detect installed services"
 msgstr "PackageKit ist erforderlich, um installierte Dienste zu erkennen"
 
-#: src/app.tsx:76
+#: src/app.tsx:77
 msgid "Installation status unknown for $0"
 msgstr "Installationsstatus unbekannt für $0"
 
-#: src/app.tsx:83
+#: src/app.tsx:84
 msgid "No installed services found"
 msgstr "Keine installierten Dienste gefunden"
+
+#: src/service-status.tsx:25
+msgid "Loading service status"
+msgstr "Dienststatus wird geladen"
+
+#: src/service-status.tsx:27
+msgid "Unavailable"
+msgstr "Nicht verfügbar"
+
+#: src/service-status.tsx:31
+msgid "Scheduled"
+msgstr "Geplant"
+
+#: src/service-status.tsx:31
+msgid "Running"
+msgstr "Läuft"
+
+#: src/service-status.tsx:33
+msgid "Stopped"
+msgstr "Gestoppt"
+
+#: src/service-status.tsx:35
+msgid "Starting"
+msgstr "Wird gestartet"
+
+#: src/service-status.tsx:37
+msgid "Stopping"
+msgstr "Wird gestoppt"
+
+#: src/service-status.tsx:39
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: src/service-status.tsx:41
+msgid "Unknown"
+msgstr "Unbekannt"

@@ -7,4 +7,5 @@ export interface Service {
     name: string;
     description: () => string;
     isInstalled: (manager: PackageManager) => Promise<boolean>;
+    units?: string[];
 }

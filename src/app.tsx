@@ -19,6 +19,7 @@ import { useInit } from 'hooks';
 import { getPackageManager, PackageManagerName } from 'packagemanager';
 
 import { services } from './services/index.js';
+import { ServiceStatus } from './service-status.js';
 
 const _ = cockpit.gettext;
 
@@ -83,9 +84,9 @@ export const Application = () => {
                                 emptyCaption={_("No installed services found")}
                                 columns={[...serviceColumns, _("Service Status"), _("Notifications"),
                                     { title: "", props: { "aria-label": _("Actions") } }]}
-                                rows={installed.map(({ id, name, description }) => ({
+                                rows={installed.map(({ id, name, description, units: [unit] = [] }) => ({
                                     props: { key: id },
-                                    columns: [name, description(), "—", "—", {
+                                    columns: [name, description(), unit ? <ServiceStatus unit={unit} /> : "—", "—", {
                                         title: <Button variant="link" isDisabled>{ _("Edit") }</Button>,
                                         props: { isActionCell: true },
                                     }],

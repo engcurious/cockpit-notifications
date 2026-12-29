@@ -84,9 +84,9 @@ export const Application = () => {
                                 emptyCaption={_("No installed services found")}
                                 columns={[...serviceColumns, _("Service Status"), _("Notifications"),
                                     { title: "", props: { "aria-label": _("Actions") } }]}
-                                rows={installed.map(({ id, name, description, units: [unit] = [] }) => ({
-                                    props: { key: id },
-                                    columns: [name, description(), unit ? <ServiceStatus unit={unit} /> : "—", "—", {
+                                rows={installed.map(service => ({
+                                    props: { key: service.id },
+                                    columns: [service.name, service.description(), <ServiceStatus key={service.id} service={service} />, "—", {
                                         title: <Button variant="link" isDisabled>{ _("Edit") }</Button>,
                                         props: { isActionCell: true },
                                     }],

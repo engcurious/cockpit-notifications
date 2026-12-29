@@ -8,4 +8,5 @@ export const smartd: Service = {
     name: "smartd",
     description: () => cockpit.gettext("Disk health monitoring"),
     isInstalled: manager => manager.is_installed(["smartmontools"]),
+    units: ["smartd.service"],
 };

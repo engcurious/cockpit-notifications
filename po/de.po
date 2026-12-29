@@ -58,7 +58,7 @@ msgstr "USV-Überwachung"
 msgid "Scheduled jobs"
 msgstr "Geplante Aufgaben"
 
-#: src/services/dnf-automatic/index.ts:9
+#: src/services/dnf-automatic/index.ts:11
 msgid "Automatic updates"
 msgstr "Automatische Updates"
 
@@ -118,38 +118,38 @@ msgstr "Installationsstatus unbekannt für $0"
 msgid "No installed services found"
 msgstr "Keine installierten Dienste gefunden"
 
-#: src/service-status.tsx:25
+#: src/service-status.tsx:56
 msgid "Loading service status"
 msgstr "Dienststatus wird geladen"
 
-#: src/service-status.tsx:27
+#: src/service-status.tsx:58
 msgid "Unavailable"
 msgstr "Nicht verfügbar"
 
-#: src/service-status.tsx:31
+#: src/service-status.tsx:60
 msgid "Scheduled"
 msgstr "Geplant"
 
-#: src/service-status.tsx:31
+#: src/service-status.tsx:62
 msgid "Running"
 msgstr "Läuft"
 
-#: src/service-status.tsx:33
+#: src/service-status.tsx:64
 msgid "Stopped"
 msgstr "Gestoppt"
 
-#: src/service-status.tsx:35
+#: src/service-status.tsx:66
 msgid "Starting"
 msgstr "Wird gestartet"
 
-#: src/service-status.tsx:37
+#: src/service-status.tsx:68
 msgid "Stopping"
 msgstr "Wird gestoppt"
 
-#: src/service-status.tsx:39
+#: src/service-status.tsx:70
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: src/service-status.tsx:41
+#: src/service-status.tsx:72
 msgid "Unknown"
 msgstr "Unbekannt"

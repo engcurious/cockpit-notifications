@@ -60,12 +60,10 @@ class TestApplication(testlib.MachineCase):
                 row = f"{installed} tbody:nth-of-type({i}) tr"
                 b.wait_text(f"{row} th", name)
                 status = f"{row} td:nth-child(3)"
-                if name == "auditd":
-                    b.wait_text_matches(status, "^(Running|Stopped|Starting|Stopping|Failed)$")
-                elif name == "logrotate":
+                if name in ("DNF Automatic", "logrotate"):
                     b.wait_text_matches(status, "^(Scheduled|Running|Stopped|Starting|Stopping|Failed)$")
                 else:
-                    b.wait_text(status, "—")
+                    b.wait_text_matches(status, "^(Running|Stopped|Starting|Stopping|Failed)$")
                 b.wait_text(f"{row} td:nth-child(4)", "—")
                 b.wait_text(f"{row} button:disabled", "Edit")
         else:

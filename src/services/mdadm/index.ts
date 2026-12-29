@@ -8,4 +8,5 @@ export const mdadm: Service = {
     name: "mdadm",
     description: () => cockpit.gettext("Software RAID monitoring"),
     isInstalled: manager => manager.is_installed(["mdadm"]),
+    units: ["mdmonitor.service"],
 };

@@ -8,4 +8,5 @@ export const nut: Service = {
     name: "NUT",
     description: () => cockpit.gettext("UPS monitoring"),
     isInstalled: manager => manager.is_installed(["nut-client"]),
+    units: ["nut-monitor.service"],
 };

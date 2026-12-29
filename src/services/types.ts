@@ -2,10 +2,13 @@
 
 import type { PackageManager } from '_internal/packagemanager-abstract';
 
+export type UnitStatus = "loading" | "unavailable" | "scheduled" | "running" | "stopped" | "starting" | "stopping" | "failed" | "unknown";
+
 export interface Service {
     id: string;
     name: string;
     description: () => string;
     isInstalled: (manager: PackageManager) => Promise<boolean>;
-    units?: string[];
+    units: string[];
+    combineStatus?: (statuses: UnitStatus[]) => UnitStatus;
 }

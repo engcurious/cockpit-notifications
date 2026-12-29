@@ -18,11 +18,11 @@ msgstr ""
 msgid "Cockpit Notifications"
 msgstr "Cockpit Benachrichtigungen"
 
-#: src/app.tsx:64
+#: src/app.tsx:79
 msgid "Service Settings"
 msgstr "Diensteinstellungen"
 
-#: src/app.tsx:112
+#: src/app.tsx:135 src/service-page.tsx:31
 msgid "Notification Settings"
 msgstr "Benachrichtigungseinstellungen"
 
@@ -34,7 +34,7 @@ msgstr "Systembenachrichtigungen für Cockpit"
 msgid "Cockpit Notifications is in early development. The page has sections for service settings and notification settings."
 msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Seite enthält Bereiche für Diensteinstellungen und Benachrichtigungseinstellungen."
 
-#: src/manifest.json:0 src/app.tsx:85
+#: src/manifest.json:0 src/app.tsx:100 src/service-page.tsx:23
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
@@ -70,51 +70,59 @@ msgstr "Hochverfügbarkeit"
 msgid "Log rotation"
 msgstr "Protokollrotation"
 
-#: src/app.tsx:57
+#: src/app.tsx:59
 msgid "Service"
 msgstr "Dienst"
 
-#: src/app.tsx:57
+#: src/app.tsx:59
 msgid "Description"
 msgstr "Beschreibung"
 
-#: src/app.tsx:83
+#: src/app.tsx:98
 msgid "Installed services"
 msgstr "Installierte Dienste"
 
-#: src/app.tsx:85
+#: src/app.tsx:100
 msgid "Service Status"
 msgstr "Dienststatus"
 
-#: src/app.tsx:86
+#: src/app.tsx:101
 msgid "Actions"
 msgstr "Aktionen"
 
-#: src/app.tsx:90
+#: src/service-page.tsx:22
+msgid "Breadcrumb"
+msgstr "Brotkrumennavigation"
+
+#: src/app.tsx:108
+msgid "Edit $0"
+msgstr "$0 bearbeiten"
+
+#: src/app.tsx:111
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: src/app.tsx:98
+#: src/app.tsx:121
 msgid "Not installed ($0)"
 msgstr "Nicht installiert ($0)"
 
-#: src/app.tsx:100
+#: src/app.tsx:123
 msgid "Not installed"
 msgstr "Nicht installiert"
 
-#: src/app.tsx:67
+#: src/app.tsx:82
 msgid "Checking installed services"
 msgstr "Installierte Dienste werden ermittelt"
 
-#: src/app.tsx:76
+#: src/app.tsx:91
 msgid "PackageKit is required to detect installed services"
 msgstr "PackageKit ist erforderlich, um installierte Dienste zu erkennen"
 
-#: src/app.tsx:77
+#: src/app.tsx:92
 msgid "Installation status unknown for $0"
 msgstr "Installationsstatus unbekannt für $0"
 
-#: src/app.tsx:84
+#: src/app.tsx:99
 msgid "No installed services found"
 msgstr "Keine installierten Dienste gefunden"
 

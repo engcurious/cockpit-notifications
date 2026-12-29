@@ -65,7 +65,22 @@ class TestApplication(testlib.MachineCase):
                 else:
                     b.wait_text_matches(status, "^(Running|Stopped|Starting|Stopping|Failed)$")
                 b.wait_text(f"{row} td:nth-child(4)", "—")
-                b.wait_text(f"{row} button:disabled", "Edit")
+                edit = f"{row} button:enabled"
+                b.wait_text(edit, "Edit")
+                b.wait_attr(edit, "aria-label", f"Edit {name}")
+                description = b.text(f"{row} td:nth-child(2)")
+                b.click(edit)
+                b.wait_text("h1", name)
+                b.wait_in_text(".pf-v6-c-content p", description)
+                b.wait_text(".pf-v6-c-content + .pf-v6-c-card .pf-v6-c-card__title", "Notification Settings")
+                b.wait_not_visible(installed)
+                b.wait_text("nav [aria-current=page]", name)
+                b.wait_text("nav a", "Notifications")
+                service_id = name.lower().replace(" ", "-")
+                self.assertEqual(b.eval_js("location.hash"), f"#/services/{service_id}")
+                b.click("nav a")
+                b.wait_visible(installed)
+                b.wait_not_present("h1")
         else:
             b.wait_not_present(installed)
             b.wait_in_text(".pf-v6-c-card:first-child", "No installed services found")
@@ -85,6 +100,22 @@ class TestApplication(testlib.MachineCase):
         else:
             b.wait_not_present(toggle)
             b.wait_not_present(missing)
+
+        for name in ["unknown-service", *missing_names]:
+            b.go("#/services/" + name.lower().replace(" ", "-"))
+            b.wait_js_cond("location.hash === '#/'")
+            b.wait_not_present("h1")
+
+        if installed_names:
+            name = installed_names[0]
+            b.go("#/services/" + name.lower().replace(" ", "-"))
+            b.wait_text("h1", name)
+            b.eval_js("history.back()")
+            b.wait_visible(installed)
+            b.eval_js("history.forward()")
+            b.wait_text("h1", name)
+            b.click("nav a")
+            b.wait_visible(installed)
 
         # change language to German
         b.switch_to_top()

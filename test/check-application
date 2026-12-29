@@ -12,6 +12,102 @@ import testlib
 # way that influences other tests.
 @testlib.nondestructive
 class TestApplication(testlib.MachineCase):
+    def checkAuditdSettings(self, edit: str, notifications: str) -> None:
+        b = self.browser
+        recipient = "#auditd-action-mail-acct"
+        switch = "input#auditd-email-notifications"
+        original = None
+        checked = None
+        b.wait_visible("form .pf-v6-c-alert, #auditd-action-mail-acct")
+        if b.is_present("form .pf-v6-c-alert"):
+            b.wait_in_text("form .pf-v6-c-alert", "auditd")
+            b.wait_not_present("form input")
+        else:
+            original = b.val(recipient)
+            b.wait_count(f"{switch}:enabled, output#auditd-email-notifications", 1)
+            if b.is_present(switch):
+                checked = b.is_present(f"{switch}:checked")
+                b.click("label.pf-v6-c-switch[for=auditd-email-notifications]")
+                self.assertNotEqual(b.is_present(f"{switch}:checked"), checked)
+                b.wait_val(recipient, original)
+            if b.is_present(f"{recipient}[readonly]"):
+                self.assertEqual(original, "Unknown")
+            else:
+                for invalid in ("", "-admin", "user@host", "root,admin", "root=admin"):
+                    b.set_input_text(recipient, invalid)
+                    b.wait_attr(recipient, "aria-invalid", "true")
+                    b.wait_in_text("#auditd-recipient-help", "email address or local alias")
+                for valid in ("admin", "Alerts+audit@example.org"):
+                    b.set_input_text(recipient, valid)
+                    b.wait_attr(recipient, "aria-invalid", "false")
+            for field in ("space-left", "admin-space-left"):
+                b.wait_text_matches(f"output#auditd-{field}", "^(Unknown|[0-9]+( MiB|%))$")
+            b.wait_text_matches("output#auditd-admin-space-left-action", ".+")
+            b.wait_not_present("form select, form input[type=number]")
+        b.wait_text("form button:disabled", "Save changes")
+        b.click("form .pf-v6-c-action-list button:enabled")
+        b.wait_visible(notifications)
+        b.wait_text_matches(notifications, "^(Enabled|Disabled|Unknown)$")
+        b.click(edit)
+        b.wait_visible("form .pf-v6-c-alert, #auditd-action-mail-acct")
+        if original is not None:
+            b.wait_val(recipient, original)
+            if checked is not None:
+                self.assertEqual(b.is_present(f"{switch}:checked"), checked)
+
+    def checkAuditdDraft(self, edit: str) -> None:
+        b = self.browser
+        recipient = "#auditd-action-mail-acct"
+        # Substitute only the next auditd settings watcher, leaving all other files alone.
+        b.eval_js("""(() => {
+            const file = cockpit.file;
+            cockpit.file = (path, options) => {
+                if (path !== "/etc/audit/auditd.conf")
+                    return file(path, options);
+                cockpit.file = file;
+                return {
+                    watch(callback) {
+                        window.auditdChanged = callback;
+                        return { remove() { delete window.auditdChanged; } };
+                    },
+                    close() {}
+                };
+            };
+        })()""")
+        b.click(edit)
+        b.wait_js_cond("!!window.auditdChanged")
+
+        def update(address: str, tag: str, action: str = "SYSLOG") -> None:
+            content = (f"space_left_action = {action}\naction_mail_acct = {address}\n"
+                       "admin_space_left_action = SUSPEND\n")
+            b.call_js_func("window.auditdChanged", content, tag, None)
+
+        update("root", "1")
+        b.wait_val(recipient, "root")
+        update("admin", "2")
+        b.wait_val(recipient, "admin")
+        b.set_input_text(recipient, "draft")
+        b.call_js_func("window.auditdChanged", None, None, {"problem": "access-denied"})
+        b.wait_in_text("form .pf-v6-c-alert", "permission")
+        b.wait_val(recipient, "draft")
+        update("admin", "2")
+        b.wait_not_present("form .pf-v6-c-alert")
+        b.wait_val(recipient, "draft")
+        update("external", "3", "ROTATE")
+        b.wait_in_text("form .pf-v6-c-alert", "Configuration changed")
+        b.wait_val(recipient, "draft")
+        b.wait_text("form .pf-v6-c-alert button", "Reload configuration")
+        b.click("form .pf-v6-c-alert button")
+        b.wait_val(recipient, "external")
+        b.wait_text("output#auditd-email-notifications", "Rotate logs")
+        b.set_input_text(recipient, "draft")
+        b.set_input_text(recipient, "external")
+        update("root", "4")
+        b.wait_val(recipient, "root")
+        b.wait_not_present("form .pf-v6-c-alert")
+        b.click("nav a")
+        b.wait_js_cond("!window.auditdChanged")
+
     def testBasic(self):
         b = self.browser
 
@@ -85,46 +181,7 @@ class TestApplication(testlib.MachineCase):
                 service_id = name.lower().replace(" ", "-")
                 self.assertEqual(b.eval_js("location.hash"), f"#/services/{service_id}")
                 if name == "auditd":
-                    recipient = "#auditd-action-mail-acct"
-                    switch = "input#auditd-email-notifications"
-                    original = None
-                    checked = None
-                    b.wait_visible("form .pf-v6-c-alert, #auditd-action-mail-acct")
-                    if b.is_present("form .pf-v6-c-alert"):
-                        b.wait_in_text("form .pf-v6-c-alert", "auditd")
-                        b.wait_not_present("form input")
-                    else:
-                        original = b.val(recipient)
-                        b.wait_count(f"{switch}:enabled, output#auditd-email-notifications", 1)
-                        if b.is_present(switch):
-                            checked = b.is_present(f"{switch}:checked")
-                            b.click("label.pf-v6-c-switch[for=auditd-email-notifications]")
-                            self.assertNotEqual(b.is_present(f"{switch}:checked"), checked)
-                            b.wait_val(recipient, original)
-                        if b.is_present(f"{recipient}[readonly]"):
-                            self.assertEqual(original, "Unknown")
-                        else:
-                            for invalid in ("", "-admin", "user@host", "root,admin", "root=admin"):
-                                b.set_input_text(recipient, invalid)
-                                b.wait_attr(recipient, "aria-invalid", "true")
-                                b.wait_in_text("#auditd-recipient-help", "email address or local alias")
-                            for valid in ("admin", "Alerts+audit@example.org"):
-                                b.set_input_text(recipient, valid)
-                                b.wait_attr(recipient, "aria-invalid", "false")
-                        for field in ("space-left", "admin-space-left"):
-                            b.wait_text_matches(f"output#auditd-{field}", "^(Unknown|[0-9]+( MiB|%))$")
-                        b.wait_text_matches("output#auditd-admin-space-left-action", ".+")
-                        b.wait_not_present("form select, form input[type=number]")
-                    b.wait_text("form button:disabled", "Save changes")
-                    b.click("form .pf-v6-c-action-list button:enabled")
-                    b.wait_visible(installed)
-                    b.wait_text_matches(notifications, "^(Enabled|Disabled|Unknown)$")
-                    b.click(edit)
-                    b.wait_visible("form .pf-v6-c-alert, #auditd-action-mail-acct")
-                    if original is not None:
-                        b.wait_val(recipient, original)
-                        if checked is not None:
-                            self.assertEqual(b.is_present(f"{switch}:checked"), checked)
+                    self.checkAuditdSettings(edit, notifications)
                 else:
                     b.wait_not_present("form")
                 b.click("nav a")
@@ -132,6 +189,10 @@ class TestApplication(testlib.MachineCase):
                 b.wait_not_present("h1")
                 if name == "smartd":
                     b.wait_text_matches(notifications, "^(Enabled|Disabled|Partial|Unknown)$")
+                elif name == "auditd":
+                    b.wait_text_matches(notifications, "^(Enabled|Disabled|Unknown)$")
+                    self.checkAuditdDraft(edit)
+                    b.wait_visible(installed)
         else:
             b.wait_not_present(installed)
             b.wait_in_text(".pf-v6-c-card:first-child", "No installed services found")

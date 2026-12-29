@@ -11,7 +11,7 @@ import { Switch } from '@patternfly/react-core/dist/esm/components/Switch/index.
 import { TextInput } from '@patternfly/react-core/dist/esm/components/TextInput/index.js';
 
 import cockpit from 'cockpit';
-import { type Configuration, type ConfigurationResult, isValidRecipient, watchConfiguration } from './configuration.js';
+import { type Configuration, type ConfigurationResult, validateRecipient, watchConfiguration } from './configuration.js';
 
 const _ = cockpit.gettext;
 
@@ -59,13 +59,14 @@ const AuditdFields = () => {
     const edit = (action: Configuration["action"], recipient: string | undefined) => {
         setDraft(action === config.action && recipient === config.recipient ? undefined : { original: config, action, recipient });
     };
-    let recipientError;
-    if (recipient === "")
-        recipientError = _("Enter an email address or local alias.");
-    else if (recipient && recipient.length > recipientLimit)
-        recipientError = cockpit.format(_("Use at most $0 characters for this recipient."), recipientLimit);
-    else if (recipient && !isValidRecipient(recipient, recipientLimit))
-        recipientError = _("Enter a valid email address or local alias.");
+
+    const validation = recipient === undefined ? undefined : validateRecipient(recipient, recipientLimit);
+    const recipientError = validation && {
+        valid: undefined,
+        empty: _("Enter an email address or local alias."),
+        tooLong: cockpit.format(_("Use at most $0 characters for this recipient."), recipientLimit),
+        invalid: _("Enter a valid email address or local alias."),
+    }[validation];
 
     const actions = {
         ignore: _("Ignore"),

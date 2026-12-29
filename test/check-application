@@ -19,7 +19,8 @@ class TestApplication(testlib.MachineCase):
         original = None
         checked = None
         b.wait_visible("form .pf-v6-c-alert, #auditd-action-mail-acct")
-        if b.is_present("form .pf-v6-c-alert"):
+        b.wait_text("form button.pf-m-primary:disabled", "Save changes")
+        if not b.is_present(recipient):
             b.wait_in_text("form .pf-v6-c-alert", "auditd")
             b.wait_not_present("form input")
         else:
@@ -36,6 +37,7 @@ class TestApplication(testlib.MachineCase):
                 for invalid in ("", "-admin", "user@host", "root,admin", "root=admin"):
                     b.set_input_text(recipient, invalid)
                     b.wait_attr(recipient, "aria-invalid", "true")
+                    b.wait_visible("form button.pf-m-primary:disabled")
                     b.wait_in_text("#auditd-recipient-help", "email address or local alias")
                 for valid in ("admin", "Alerts+audit@example.org"):
                     b.set_input_text(recipient, valid)
@@ -44,8 +46,7 @@ class TestApplication(testlib.MachineCase):
                 b.wait_text_matches(f"output#auditd-{field}", "^(Unknown|[0-9]+( MiB|%))$")
             b.wait_text_matches("output#auditd-admin-space-left-action", ".+")
             b.wait_not_present("form select, form input[type=number]")
-        b.wait_text("form button:disabled", "Save changes")
-        b.click("form .pf-v6-c-action-list button:enabled")
+        b.click("form .pf-v6-c-action-list button.pf-m-link")
         b.wait_visible(notifications)
         b.wait_text_matches(notifications, "^(Enabled|Disabled|Unknown)$")
         b.click(edit)
@@ -58,6 +59,7 @@ class TestApplication(testlib.MachineCase):
     def checkAuditdDraft(self, edit: str) -> None:
         b = self.browser
         recipient = "#auditd-action-mail-acct"
+        save = "form button.pf-m-primary"
         # Substitute only the next auditd settings watcher, leaving all other files alone.
         b.eval_js("""(() => {
             const file = cockpit.file;
@@ -86,22 +88,28 @@ class TestApplication(testlib.MachineCase):
         b.wait_val(recipient, "root")
         update("admin", "2")
         b.wait_val(recipient, "admin")
+        b.wait_visible(f"{save}:disabled")
         b.set_input_text(recipient, "draft")
+        b.wait_visible(f"{save}:enabled")
         b.call_js_func("window.auditdChanged", None, None, {"problem": "access-denied"})
         b.wait_in_text("form .pf-v6-c-alert", "permission")
+        b.wait_visible(f"{save}:disabled")
         b.wait_val(recipient, "draft")
         update("admin", "2")
         b.wait_not_present("form .pf-v6-c-alert")
         b.wait_val(recipient, "draft")
         update("external", "3", "ROTATE")
         b.wait_in_text("form .pf-v6-c-alert", "Configuration changed")
+        b.wait_visible(f"{save}:disabled")
         b.wait_val(recipient, "draft")
         b.wait_text("form .pf-v6-c-alert button", "Reload configuration")
         b.click("form .pf-v6-c-alert button")
         b.wait_val(recipient, "external")
         b.wait_text("output#auditd-email-notifications", "Rotate logs")
         b.set_input_text(recipient, "draft")
+        b.wait_visible(f"{save}:enabled")
         b.set_input_text(recipient, "external")
+        b.wait_visible(f"{save}:disabled")
         update("root", "4")
         b.wait_val(recipient, "root")
         b.wait_not_present("form .pf-v6-c-alert")

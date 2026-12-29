@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActionList, ActionListItem } from '@patternfly/react-core/dist/esm/components/ActionList/index.js';
 import { Alert, AlertActionLink } from '@patternfly/react-core/dist/esm/components/Alert/index.js';
 import { Button } from '@patternfly/react-core/dist/esm/components/Button/index.js';
@@ -11,7 +11,12 @@ import { Switch } from '@patternfly/react-core/dist/esm/components/Switch/index.
 import { TextInput } from '@patternfly/react-core/dist/esm/components/TextInput/index.js';
 
 import cockpit from 'cockpit';
-import { type Configuration, type ConfigurationResult, validateRecipient, watchConfiguration } from './configuration.js';
+import { useEvent } from 'hooks';
+import { superuser } from 'superuser';
+import {
+    type Configuration, type ConfigurationResult, type Draft, type SaveError,
+    prepareConfiguration, saveConfiguration, validateRecipient, validTag, watchConfiguration
+} from './configuration.js';
 
 const _ = cockpit.gettext;
 
@@ -21,44 +26,14 @@ function formatThreshold(value: string | undefined) {
     return value.endsWith("%") ? value : cockpit.format(_("$0 MiB"), value);
 }
 
-type Draft = Pick<Configuration, "action" | "recipient"> & { original: Configuration };
-
-const AuditdFields = () => {
-    const [latest, setLatest] = useState<ConfigurationResult>();
-    const [draft, setDraft] = useState<Draft>();
-    useEffect(() => watchConfiguration(setLatest), []);
-
-    if (!latest)
-        return <Spinner isInline aria-label={_("Loading notification settings")} />;
-
-    let warning;
-    if (typeof latest === "string") {
-        const errors = {
-            missing: _("The auditd configuration file was not found."),
-            denied: _("You do not have permission to read the auditd configuration."),
-            error: _("Could not read the auditd configuration."),
-        };
-        warning = <Alert isInline variant="warning" variantLabel={_("Warning")} title={errors[latest]} />;
-    } else if (draft && latest.tag !== draft.original.tag) {
-        warning = (
-            <Alert
-                isInline isLiveRegion variant="warning" variantLabel={_("Warning")} title={_("Configuration changed")}
-                actionLinks={<AlertActionLink onClick={() => setDraft(undefined)}>{_("Reload configuration")}</AlertActionLink>}
-            >
-                {_("The auditd configuration has changed externally. Reload the configuration to discard your unsaved changes.")}
-            </Alert>
-        );
-    }
-
-    const config = draft?.original ?? latest;
-    if (typeof config === "string")
-        return warning;
-
+const AuditdFields = ({ config, draft, edit, saving }: {
+    config: Configuration;
+    draft: Draft | undefined;
+    edit: (action: Configuration["action"], recipient: string | undefined) => void;
+    saving: boolean;
+}) => {
     const { action, recipient } = draft ?? config;
     const { emergencyAction, recipientLimit } = config;
-    const edit = (action: Configuration["action"], recipient: string | undefined) => {
-        setDraft(action === config.action && recipient === config.recipient ? undefined : { original: config, action, recipient });
-    };
 
     const validation = recipient === undefined ? undefined : validateRecipient(recipient, recipientLimit);
     const recipientError = validation && {
@@ -82,7 +57,6 @@ const AuditdFields = () => {
 
     return (
         <>
-            {warning}
             <FormGroup
                 label={showSwitch ? _("Email notifications") : _("Low disk space action")}
                 fieldId="auditd-email-notifications" hasNoPaddingTop
@@ -91,7 +65,7 @@ const AuditdFields = () => {
                     <Switch
                         id="auditd-email-notifications" aria-label={_("Email notifications")}
                         aria-describedby="auditd-email-help"
-                        isChecked={action === "email"}
+                        isChecked={action === "email"} isDisabled={saving}
                         onChange={(_event, checked) => edit(checked ? "email" : "syslog", recipient)}
                     />
                 )}
@@ -111,7 +85,7 @@ const AuditdFields = () => {
             <FormGroup label={_("Email recipient")} fieldId="auditd-action-mail-acct">
                 <TextInput
                     id="auditd-action-mail-acct" value={recipient ?? _("Unknown")}
-                    readOnly={recipient === undefined}
+                    readOnly={recipient === undefined || saving}
                     onChange={(_event, value) => edit(action, value)}
                     validated={recipientError ? "error" : "default"}
                     aria-describedby="auditd-recipient-help"
@@ -141,13 +115,116 @@ const AuditdFields = () => {
 };
 
 export const AuditdSettings = () => {
+    useEvent(superuser, "changed");
+    const [latest, setLatest] = useState<ConfigurationResult>();
+    const [draft, setDraft] = useState<Draft>();
+    const [result, setResult] = useState<SaveError | "saving" | { saved: string }>();
+    const pending = useRef(false);
+    const [reload, setReload] = useState(0);
+    const allowed = superuser.allowed;
+    useEffect(() => watchConfiguration(setLatest), [reload, allowed]);
+
+    const saving = result === "saving";
+    const config = draft?.original ?? latest;
+    const conflict = result === "conflict" || (draft && typeof latest === "object" && latest.tag !== draft.original.tag);
+    const invalid = draft && !prepareConfiguration(draft.original.text, draft);
+    const canSave = allowed && !saving && !conflict && result !== "unverified" &&
+        typeof latest === "object" && validTag(latest.tag) && draft && !invalid;
+
+    const edit = (action: Configuration["action"], recipient: string | undefined) => {
+        if (typeof config !== "object" || saving)
+            return;
+        if (result !== "unverified" && result !== "conflict")
+            setResult(undefined);
+        setDraft(action === config.action && recipient === config.recipient ? undefined : { original: config, action, recipient });
+    };
+
+    const save = async () => {
+        if (!canSave || !draft || pending.current)
+            return;
+        pending.current = true;
+        setResult("saving");
+        const response = await saveConfiguration(draft);
+        pending.current = false;
+        if (typeof response === "string") {
+            setResult(response);
+        } else {
+            // The watcher may have already delivered our write, or a newer external change.
+            setLatest(current => typeof current === "object" && current.tag === draft.original.tag ? response : current);
+            setDraft(undefined);
+            setResult({ saved: response.tag });
+        }
+    };
+
+    const reloadConfiguration = () => {
+        setDraft(undefined);
+        if (result === "conflict" || result === "unverified") {
+            setLatest(undefined);
+            setReload(n => n + 1);
+        }
+        setResult(undefined);
+    };
+
+    let alert;
+    if (result === "unverified" || (conflict && !saving)) {
+        const uncertain = result === "unverified";
+        alert = (
+            <Alert
+                isInline isLiveRegion variant="warning" variantLabel={_("Warning")}
+                title={uncertain ? _("Could not verify the saved configuration") : _("Configuration changed")}
+                actionLinks={<AlertActionLink onClick={reloadConfiguration}>{_("Reload configuration")}</AlertActionLink>}
+            >
+                {uncertain
+                    ? _("The file may already have changed. Reload the configuration and check its contents and permissions before trying again.")
+                    : _("The auditd configuration has changed externally. Reload the configuration to discard your unsaved changes.")}
+            </Alert>
+        );
+    } else if (typeof result === "object" && typeof latest === "object" && result.saved === latest.tag) {
+        alert = (
+            <Alert
+                isInline isLiveRegion variant="info" variantLabel={_("Information")}
+                title={_("Configuration saved. Reload auditd to apply the changes.")}
+            />
+        );
+    } else if (!saving) {
+        const errors = {
+            missing: _("The auditd configuration file was not found."),
+            denied: _("You do not have permission to read the auditd configuration."),
+            error: _("Could not read the auditd configuration."),
+            invalid: _("The selected auditd settings cannot be changed safely."),
+            unsafe: _("Could not verify the auditd file type, contents, permissions or security attributes. No changes were made."),
+            failed: _("Could not save the auditd configuration."),
+        };
+        const recipientInvalid = draft?.recipient !== undefined &&
+            validateRecipient(draft.recipient, draft.original.recipientLimit) !== "valid";
+        let message;
+        if (typeof latest === "string")
+            message = errors[latest];
+        else if (allowed === false)
+            message = _("Administrative access is required to save changes.");
+        else if (result === "denied")
+            message = _("You do not have permission to save the auditd configuration.");
+        else if (typeof result === "string")
+            message = errors[result];
+        else if (draft && invalid && draft.action === "email" && draft.recipient === undefined)
+            message = _("A valid email recipient is required to enable notifications.");
+        else if (latest && (!validTag(latest.tag) || (invalid && !recipientInvalid)))
+            message = errors.invalid;
+        if (message)
+            alert = <Alert isInline isLiveRegion variant="warning" variantLabel={_("Warning")} title={message} />;
+    }
+
     return (
         <Form isHorizontal isWidthLimited onSubmit={event => event.preventDefault()}>
-            <AuditdFields />
+            {alert}
+            {!latest && <Spinner isInline aria-label={_("Loading notification settings")} />}
+            {typeof config === "object" && <AuditdFields config={config} draft={draft} edit={edit} saving={saving} />}
             <FormGroup isActionGroup>
                 <ActionList>
                     <ActionListItem>
-                        <Button variant="primary" isDisabled>{_("Save changes")}</Button>
+                        <Button type="button" variant="primary" isDisabled={!canSave} isLoading={saving} onClick={save}>
+                            {_("Save changes")}
+                        </Button>
                     </ActionListItem>
                     <ActionListItem>
                         <Button variant="link" onClick={() => cockpit.location.go([])}>{_("Cancel")}</Button>

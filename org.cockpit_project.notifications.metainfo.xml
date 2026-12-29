@@ -5,7 +5,7 @@
   <name>Cockpit Notifications</name>
   <summary>System notifications for Cockpit</summary>
   <description>
-    <p>Cockpit Notifications is in early development. The example page displays the system hostname and updates when it changes.</p>
+    <p>Cockpit Notifications is in early development. The page has sections for service settings and notification settings.</p>
   </description>
   <extends>org.cockpit_project.cockpit</extends>
   <launchable type="cockpit-manifest">notifications</launchable>

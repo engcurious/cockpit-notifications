@@ -14,20 +14,11 @@ import testlib
 class TestApplication(testlib.MachineCase):
     def testBasic(self):
         b = self.browser
-        m = self.machine
 
         self.login_and_go("/notifications")
-        # verify expected heading
-        b.wait_text(".pf-v6-c-card__title", "Cockpit Notifications")
-
-        # verify expected host name
-        hostname = m.execute("cat /etc/hostname").strip()
-        b.wait_in_text(".pf-v6-c-alert__title", "Running on " + hostname)
-
-        # change current hostname
-        self.write_file("/etc/hostname", "new-" + hostname)
-        # verify new hostname name
-        b.wait_in_text(".pf-v6-c-alert__title", "Running on new-" + hostname)
+        b.wait_count(".pf-v6-c-card", 2)
+        b.wait_text(".pf-v6-c-card:nth-child(1) .pf-v6-c-card__title", "Service Settings")
+        b.wait_text(".pf-v6-c-card:nth-child(2) .pf-v6-c-card__title", "Notification Settings")
 
         # change language to German
         b.switch_to_top()
@@ -45,8 +36,8 @@ class TestApplication(testlib.MachineCase):
 
         b.go("/notifications")
         b.enter_page("/notifications")
-        # page label (from js) should be translated
-        b.wait_in_text(".pf-v6-c-alert__title", "Läuft auf")
+        b.wait_text(".pf-v6-c-card:nth-child(1) .pf-v6-c-card__title", "Diensteinstellungen")
+        b.wait_text(".pf-v6-c-card:nth-child(2) .pf-v6-c-card__title", "Benachrichtigungseinstellungen")
 
 
 if __name__ == '__main__':

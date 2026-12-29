@@ -14,26 +14,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1\n"
 
-#: src/index.html:20 src/app.tsx:28 org.cockpit_project.notifications.metainfo.xml:5
+#: src/index.html:20 org.cockpit_project.notifications.metainfo.xml:5
 msgid "Cockpit Notifications"
 msgstr "Cockpit Benachrichtigungen"
 
-#: src/app.tsx:32
-msgid "Running on $0"
-msgstr "Läuft auf $0"
+#: src/app.tsx:21
+msgid "Service Settings"
+msgstr "Diensteinstellungen"
+
+#: src/app.tsx:24
+msgid "Notification Settings"
+msgstr "Benachrichtigungseinstellungen"
 
 #: org.cockpit_project.notifications.metainfo.xml:6
 msgid "System notifications for Cockpit"
 msgstr "Systembenachrichtigungen für Cockpit"
 
 #: org.cockpit_project.notifications.metainfo.xml:8
-msgid "Cockpit Notifications is in early development. The example page displays the system hostname and updates when it changes."
-msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Beispielseite zeigt den Hostnamen des Systems an und aktualisiert ihn bei Änderungen."
+msgid "Cockpit Notifications is in early development. The page has sections for service settings and notification settings."
+msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Seite enthält Bereiche für Diensteinstellungen und Benachrichtigungseinstellungen."
 
 #: src/manifest.json:0
 msgid "Notifications"
 msgstr "Benachrichtigungen"
-
-#: src/app.tsx:17
-msgid "Unknown"
-msgstr "Unbekannt"

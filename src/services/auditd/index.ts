@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+import cockpit from 'cockpit';
+import type { Service } from '../types.js';
+
+export const auditd: Service = {
+    id: "auditd",
+    name: "auditd",
+    description: () => cockpit.gettext("Audit log monitoring"),
+};

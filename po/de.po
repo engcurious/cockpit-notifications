@@ -18,11 +18,11 @@ msgstr ""
 msgid "Cockpit Notifications"
 msgstr "Cockpit Benachrichtigungen"
 
-#: src/app.tsx:39
+#: src/app.tsx:31
 msgid "Service Settings"
 msgstr "Diensteinstellungen"
 
-#: src/app.tsx:66
+#: src/app.tsx:58
 msgid "Notification Settings"
 msgstr "Benachrichtigungseinstellungen"
 
@@ -34,70 +34,70 @@ msgstr "Systembenachrichtigungen für Cockpit"
 msgid "Cockpit Notifications is in early development. The page has sections for service settings and notification settings."
 msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Seite enthält Bereiche für Diensteinstellungen und Benachrichtigungseinstellungen."
 
-#: src/manifest.json:0 src/app.tsx:42
+#: src/manifest.json:0 src/app.tsx:34
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: src/app.tsx:21
+#: src/services/mdadm/index.ts:9
 msgid "Software RAID monitoring"
 msgstr "Software-RAID-Überwachung"
 
-#: src/app.tsx:22
+#: src/services/smartd/index.ts:9
 msgid "Disk health monitoring"
 msgstr "Überwachung des Festplattenzustands"
 
-#: src/app.tsx:23
+#: src/services/auditd/index.ts:9
 msgid "Audit log monitoring"
 msgstr "Überwachung des Audit-Protokolls"
 
-#: src/app.tsx:26
+#: src/services/nut/index.ts:9
 msgid "UPS monitoring"
 msgstr "USV-Überwachung"
 
-#: src/app.tsx:27
+#: src/services/crond/index.ts:9
 msgid "Scheduled jobs"
 msgstr "Geplante Aufgaben"
 
-#: src/app.tsx:28
+#: src/services/dnf-automatic/index.ts:9
 msgid "Automatic updates"
 msgstr "Automatische Updates"
 
-#: src/app.tsx:29
+#: src/services/keepalived/index.ts:9
 msgid "High availability"
 msgstr "Hochverfügbarkeit"
 
-#: src/app.tsx:30
+#: src/services/logrotate/index.ts:9
 msgid "Log rotation"
 msgstr "Protokollrotation"
 
-#: src/app.tsx:32
+#: src/app.tsx:24
 msgid "Service"
 msgstr "Dienst"
 
-#: src/app.tsx:32
+#: src/app.tsx:24
 msgid "Description"
 msgstr "Beschreibung"
 
-#: src/app.tsx:41
+#: src/app.tsx:33
 msgid "Installed services"
 msgstr "Installierte Dienste"
 
-#: src/app.tsx:42
+#: src/app.tsx:34
 msgid "Service Status"
 msgstr "Dienststatus"
 
-#: src/app.tsx:43
+#: src/app.tsx:35
 msgid "Actions"
 msgstr "Aktionen"
 
-#: src/app.tsx:47
+#: src/app.tsx:39
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: src/app.tsx:53
+#: src/app.tsx:45
 msgid "Not installed ($0)"
 msgstr "Nicht installiert ($0)"
 
-#: src/app.tsx:55
+#: src/app.tsx:47
 msgid "Not installed"
 msgstr "Nicht installiert"

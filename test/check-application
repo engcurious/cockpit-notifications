@@ -66,6 +66,7 @@ class TestApplication(testlib.MachineCase):
         b.wait_text(".pf-v6-c-card:nth-child(2) .pf-v6-c-card__title", "Benachrichtigungseinstellungen")
         b.wait_text(toggle, "Nicht installiert (5)")
         b.wait_in_text('table[aria-label="Installierte Dienste"]', "Dienststatus")
+        b.wait_in_text('table[aria-label="Installierte Dienste"]', "Software-RAID-Überwachung")
         b.click(toggle)
         b.wait_in_text('table[aria-label="Nicht installiert"]', "Automatische Updates")
 

@@ -14,21 +14,13 @@ import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 import cockpit from 'cockpit';
 import { ListingTable } from 'cockpit-components-table';
 
+import { services } from './services/index.js';
+
 const _ = cockpit.gettext;
 
 export const Application = () => {
-    const installed = [
-        { name: "mdadm", description: _("Software RAID monitoring") },
-        { name: "smartd", description: _("Disk health monitoring") },
-        { name: "auditd", description: _("Audit log monitoring") },
-    ];
-    const notInstalled = [
-        { name: "NUT", description: _("UPS monitoring") },
-        { name: "crond", description: _("Scheduled jobs") },
-        { name: "DNF Automatic", description: _("Automatic updates") },
-        { name: "Keepalived", description: _("High availability") },
-        { name: "logrotate", description: _("Log rotation") },
-    ];
+    const installed = services.filter(service => service.installed);
+    const notInstalled = services.filter(service => !service.installed);
     const serviceColumns = [{ title: _("Service"), header: true }, _("Description")];
 
     return (
@@ -41,9 +33,9 @@ export const Application = () => {
                             aria-label={_("Installed services")}
                             columns={[...serviceColumns, _("Service Status"), _("Notifications"),
                                 { title: "", props: { "aria-label": _("Actions") } }]}
-                            rows={installed.map(({ name, description }) => ({
-                                props: { key: name },
-                                columns: [name, description, "—", "—", {
+                            rows={installed.map(({ id, name, description }) => ({
+                                props: { key: id },
+                                columns: [name, description(), "—", "—", {
                                     title: <Button variant="link" isDisabled>{ _("Edit") }</Button>,
                                     props: { isActionCell: true },
                                 }],
@@ -54,9 +46,9 @@ export const Application = () => {
                                 <ListingTable
                                     aria-label={_("Not installed")}
                                     columns={serviceColumns}
-                                    rows={notInstalled.map(({ name, description }) => ({
-                                        props: { key: name },
-                                        columns: [name, description],
+                                    rows={notInstalled.map(({ id, name, description }) => ({
+                                        props: { key: id },
+                                        columns: [name, description()],
                                     }))}
                                 />
                             </ExpandableSection>

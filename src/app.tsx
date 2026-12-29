@@ -37,16 +37,16 @@ export const Application = () => {
             return;
         }
 
+        const nextResults: typeof results = {};
         for (const service of services) {
-            let result: boolean | "unknown";
             try {
-                result = await service.isInstalled(manager);
+                nextResults[service.id] = await service.isInstalled(manager);
             } catch (error) {
                 console.warn("Failed to check installation of", service.id, error);
-                result = "unknown";
+                nextResults[service.id] = "unknown";
             }
-            setResults(previous => ({ ...previous, [service.id]: result }));
         }
+        setResults(nextResults);
     });
 
     const loading = !unavailable && services.some(service => results[service.id] === undefined);
@@ -77,7 +77,7 @@ export const Application = () => {
                                 />
                             </CardBody>
                         )}
-                        {(installed.length > 0 || (!loading && notInstalled.length > 0)) && (
+                        {(installed.length > 0 || notInstalled.length > 0) && (
                             <ListingTable
                                 aria-label={_("Installed services")}
                                 emptyCaption={_("No installed services found")}

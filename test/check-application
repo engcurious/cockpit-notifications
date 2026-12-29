@@ -27,6 +27,7 @@ class TestApplication(testlib.MachineCase):
         warning = ".pf-v6-c-card .pf-v6-c-alert__title"
         with b.wait_timeout(120):
             b.wait_not_present(pending)
+        self.assertFalse(b.is_present("table tr.ct-new-item"), "Initial service rows should not be highlighted")
 
         # Compare with the test host's package database independently of Cockpit.
         packages = set(self.machine.execute(r"rpm -qa --qf '%{NAME}\n'").splitlines())

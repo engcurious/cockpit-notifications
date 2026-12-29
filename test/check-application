@@ -67,6 +67,8 @@ class TestApplication(testlib.MachineCase):
                 notifications = f"{row} td:nth-child(4)"
                 if name == "smartd":
                     b.wait_text_matches(notifications, "^(Enabled|Disabled|Partial|Unknown)$")
+                elif name == "auditd":
+                    b.wait_text_matches(notifications, "^(Enabled|Disabled|Unknown)$")
                 else:
                     b.wait_text(notifications, "—")
                 edit = f"{row} button:enabled"
@@ -83,25 +85,23 @@ class TestApplication(testlib.MachineCase):
                 service_id = name.lower().replace(" ", "-")
                 self.assertEqual(b.eval_js("location.hash"), f"#/services/{service_id}")
                 if name == "auditd":
-                    b.wait_in_text("form .pf-v6-c-alert", "Changes cannot be saved")
-                    b.wait_count("form [role=switch]", 1)
-                    b.wait_not_present(f"form {toggle}")
-                    b.wait_count("#auditd-email-notifications:not(:checked)", 1)
-                    b.click("label.pf-v6-c-switch[for=auditd-email-notifications]")
-                    b.wait_count("#auditd-email-notifications:checked", 1)
-                    b.wait_val("#auditd-action-mail-acct", "root")
-                    b.set_val("#auditd-action-mail-acct", "alerts")
-                    b.wait_val("#auditd-action-mail-acct", "alerts")
-                    b.wait_not_present("form select, form input[type=number]")
-                    b.wait_text("output#auditd-space-left", "75 MiB")
-                    b.wait_text("output#auditd-admin-space-left", "50 MiB")
-                    b.wait_text("output#auditd-admin-space-left-action", "Suspend logging")
+                    b.wait_visible("form .pf-v6-c-alert, #auditd-action-mail-acct")
+                    if b.is_present("form .pf-v6-c-alert"):
+                        b.wait_in_text("form .pf-v6-c-alert", "auditd")
+                        b.wait_not_present("form input")
+                    else:
+                        b.wait_visible("#auditd-action-mail-acct[readonly]")
+                        b.wait_count("#auditd-email-notifications:disabled, output#auditd-email-notifications", 1)
+                        for field in ("space-left", "admin-space-left"):
+                            b.wait_text_matches(f"output#auditd-{field}", "^(Unknown|[0-9]+( MiB|%))$")
+                        b.wait_text_matches("output#auditd-admin-space-left-action", ".+")
+                        b.wait_not_present("form select, form input[type=number]")
                     b.wait_text("form button:disabled", "Save changes")
                     b.click("form .pf-v6-c-action-list button:enabled")
                     b.wait_visible(installed)
+                    b.wait_text_matches(notifications, "^(Enabled|Disabled|Unknown)$")
                     b.click(edit)
-                    b.wait_val("#auditd-action-mail-acct", "root")
-                    b.wait_count("#auditd-email-notifications:not(:checked)", 1)
+                    b.wait_visible("form .pf-v6-c-alert, #auditd-action-mail-acct")
                 else:
                     b.wait_not_present("form")
                 b.click("nav a")
@@ -184,8 +184,10 @@ class TestApplication(testlib.MachineCase):
         if expected["auditd"]:
             b.go("#/services/auditd")
             b.wait_text("form button:disabled", "Änderungen speichern")
-            b.wait_attr("#auditd-email-notifications", "aria-label", "E-Mail-Benachrichtigungen")
-            b.wait_text("#auditd-admin-space-left-action", "Protokollierung aussetzen")
+            b.wait_visible("form .pf-v6-c-alert, #auditd-action-mail-acct")
+            if b.is_present("#auditd-action-mail-acct"):
+                b.wait_in_text("form", "E-Mail-Empfänger")
+                b.wait_in_text("form", "Notfallaktion")
 
 
 if __name__ == '__main__':

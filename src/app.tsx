@@ -105,7 +105,8 @@ export const Application = () => {
                                         columns: [
                                             service.name, service.description(),
                                             <ServiceStatus key="status" service={service} />,
-                                            <NotificationStatus key="notifications" service={service} />,
+                                            (selected !== service || !service.settings) &&
+                                                <NotificationStatus key="notifications" service={service} />,
                                             {
                                                 title: (
                                                     <Button

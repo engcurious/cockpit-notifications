@@ -18,11 +18,11 @@ msgstr ""
 msgid "Cockpit Notifications"
 msgstr "Cockpit Benachrichtigungen"
 
-#: src/app.tsx:21
+#: src/app.tsx:39
 msgid "Service Settings"
 msgstr "Diensteinstellungen"
 
-#: src/app.tsx:24
+#: src/app.tsx:66
 msgid "Notification Settings"
 msgstr "Benachrichtigungseinstellungen"
 
@@ -34,6 +34,70 @@ msgstr "Systembenachrichtigungen für Cockpit"
 msgid "Cockpit Notifications is in early development. The page has sections for service settings and notification settings."
 msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Seite enthält Bereiche für Diensteinstellungen und Benachrichtigungseinstellungen."
 
-#: src/manifest.json:0
+#: src/manifest.json:0 src/app.tsx:42
 msgid "Notifications"
 msgstr "Benachrichtigungen"
+
+#: src/app.tsx:21
+msgid "Software RAID monitoring"
+msgstr "Software-RAID-Überwachung"
+
+#: src/app.tsx:22
+msgid "Disk health monitoring"
+msgstr "Überwachung des Festplattenzustands"
+
+#: src/app.tsx:23
+msgid "Audit log monitoring"
+msgstr "Überwachung des Audit-Protokolls"
+
+#: src/app.tsx:26
+msgid "UPS monitoring"
+msgstr "USV-Überwachung"
+
+#: src/app.tsx:27
+msgid "Scheduled jobs"
+msgstr "Geplante Aufgaben"
+
+#: src/app.tsx:28
+msgid "Automatic updates"
+msgstr "Automatische Updates"
+
+#: src/app.tsx:29
+msgid "High availability"
+msgstr "Hochverfügbarkeit"
+
+#: src/app.tsx:30
+msgid "Log rotation"
+msgstr "Protokollrotation"
+
+#: src/app.tsx:32
+msgid "Service"
+msgstr "Dienst"
+
+#: src/app.tsx:32
+msgid "Description"
+msgstr "Beschreibung"
+
+#: src/app.tsx:41
+msgid "Installed services"
+msgstr "Installierte Dienste"
+
+#: src/app.tsx:42
+msgid "Service Status"
+msgstr "Dienststatus"
+
+#: src/app.tsx:43
+msgid "Actions"
+msgstr "Aktionen"
+
+#: src/app.tsx:47
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: src/app.tsx:53
+msgid "Not installed ($0)"
+msgstr "Nicht installiert ($0)"
+
+#: src/app.tsx:55
+msgid "Not installed"
+msgstr "Nicht installiert"

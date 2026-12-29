@@ -7,4 +7,5 @@ export const crond: Service = {
     id: "crond",
     name: "crond",
     description: () => cockpit.gettext("Scheduled jobs"),
+    isInstalled: manager => manager.is_installed(["cronie"]),
 };

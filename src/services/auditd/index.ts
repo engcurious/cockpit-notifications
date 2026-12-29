@@ -7,4 +7,5 @@ export const auditd: Service = {
     id: "auditd",
     name: "auditd",
     description: () => cockpit.gettext("Audit log monitoring"),
+    isInstalled: manager => manager.is_installed(["audit"]),
 };

@@ -25,38 +25,53 @@ class TestApplication(testlib.MachineCase):
         toggle = ".pf-v6-c-expandable-section__toggle button"
         pending = '.pf-v6-c-card [role="status"]'
         warning = ".pf-v6-c-card .pf-v6-c-alert__title"
-        b.wait_visible(installed)
-        b.wait_not_present(pending)
-        installed_names = ["smartd", "auditd"]
-        missing_names = ["NUT", "crond", "DNF Automatic", "Keepalived", "logrotate"]
-        if b.is_present(warning):
-            b.wait_in_text(warning, "Installation status of mdadm is unknown")
-        elif self.file_exists("/usr/sbin/mdadm"):
-            installed_names.insert(0, "mdadm")
+        with b.wait_timeout(120):
+            b.wait_not_present(pending)
+        self.assertFalse(b.is_present(warning), "Unexpected installation detection failure")
+
+        # Compare with the test host's package database independently of Cockpit.
+        packages = set(self.machine.execute(r"rpm -qa --qf '%{NAME}\n'").splitlines())
+        expected = {
+            "mdadm": "mdadm" in packages,
+            "smartd": "smartmontools" in packages,
+            "auditd": "audit" in packages,
+            "NUT": "nut-client" in packages,
+            "crond": "cronie" in packages,
+            "DNF Automatic": "dnf-automatic" in packages or "dnf5-plugin-automatic" in packages,
+            "Keepalived": "keepalived" in packages,
+            "logrotate": "logrotate" in packages,
+        }
+        installed_names = [name for name, present in expected.items() if present]
+        missing_names = [name for name, present in expected.items() if not present]
+
+        if installed_names:
+            b.wait_count(f"{installed} thead th", 5)
+            b.wait_count(f"{installed} tbody tr", len(installed_names))
+            for i, name in enumerate(installed_names, 1):
+                row = f"{installed} tbody:nth-of-type({i}) tr"
+                b.wait_text(f"{row} th", name)
+                b.wait_text(f"{row} td:nth-child(3)", "—")
+                b.wait_text(f"{row} td:nth-child(4)", "—")
+                b.wait_text(f"{row} button:disabled", "Edit")
         else:
-            missing_names.insert(0, "mdadm")
+            b.wait_not_present(installed)
+            b.wait_in_text(".pf-v6-c-card:first-child", "No installed services found")
 
-        b.wait_count(f"{installed} thead th", 5)
-        b.wait_count(f"{installed} tbody tr", len(installed_names))
-        for i, name in enumerate(installed_names, 1):
-            row = f"{installed} tbody:nth-of-type({i}) tr"
-            b.wait_text(f"{row} th", name)
-            b.wait_text(f"{row} td:nth-child(3)", "—")
-            b.wait_text(f"{row} td:nth-child(4)", "—")
-            b.wait_text(f"{row} button:disabled", "Edit")
-
-        b.wait_text(toggle, f"Not installed ({len(missing_names)})")
-        b.wait_not_visible(missing)
-        b.click(toggle)
-        b.wait_visible(missing)
-        b.wait_count(f"{missing} thead th", 2)
-        b.wait_count(f"{missing} tbody tr", len(missing_names))
-        for i, name in enumerate(missing_names, 1):
-            b.wait_text(f"{missing} tbody:nth-of-type({i}) th", name)
-        b.wait_count(f"{missing} button", 0)
-        b.click(toggle)
-        b.wait_not_visible(missing)
-        b.wait_visible(installed)
+        if missing_names:
+            b.wait_text(toggle, f"Not installed ({len(missing_names)})")
+            b.wait_not_visible(missing)
+            b.click(toggle)
+            b.wait_visible(missing)
+            b.wait_count(f"{missing} thead th", 2)
+            b.wait_count(f"{missing} tbody tr", len(missing_names))
+            for i, name in enumerate(missing_names, 1):
+                b.wait_text(f"{missing} tbody:nth-of-type({i}) th", name)
+            b.wait_count(f"{missing} button", 0)
+            b.click(toggle)
+            b.wait_not_visible(missing)
+        else:
+            b.wait_not_present(toggle)
+            b.wait_not_present(missing)
 
         # change language to German
         b.switch_to_top()
@@ -76,17 +91,19 @@ class TestApplication(testlib.MachineCase):
         b.enter_page("/notifications")
         b.wait_text(".pf-v6-c-card:nth-child(1) .pf-v6-c-card__title", "Diensteinstellungen")
         b.wait_text(".pf-v6-c-card:nth-child(2) .pf-v6-c-card__title", "Benachrichtigungseinstellungen")
-        b.wait_not_present(pending)
-        b.wait_text(toggle, f"Nicht installiert ({len(missing_names)})")
-        b.wait_in_text('table[aria-label="Installierte Dienste"]', "Dienststatus")
-        b.click(toggle)
-        if "mdadm" in installed_names:
-            b.wait_in_text('table[aria-label="Installierte Dienste"]', "Software-RAID-Überwachung")
-        elif "mdadm" in missing_names:
-            b.wait_in_text('table[aria-label="Nicht installiert"]', "Software-RAID-Überwachung")
+        with b.wait_timeout(120):
+            b.wait_not_present(pending)
+        self.assertFalse(b.is_present(warning), "Unexpected installation detection failure")
+        if installed_names:
+            b.wait_in_text('table[aria-label="Installierte Dienste"]', "Dienststatus")
         else:
-            b.wait_in_text(warning, "Der Installationsstatus von mdadm ist unbekannt")
-        b.wait_in_text('table[aria-label="Nicht installiert"]', "Automatische Updates")
+            b.wait_in_text(".pf-v6-c-card:first-child", "Keine installierten Dienste gefunden")
+        if missing_names:
+            b.wait_text(toggle, f"Nicht installiert ({len(missing_names)})")
+            b.click(toggle)
+        for name, description in [("mdadm", "Software-RAID-Überwachung"), ("DNF Automatic", "Automatische Updates")]:
+            label = "Installierte Dienste" if expected[name] else "Nicht installiert"
+            b.wait_in_text(f'table[aria-label="{label}"]', description)
 
 
 if __name__ == '__main__':

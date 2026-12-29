@@ -7,4 +7,5 @@ export const keepalived: Service = {
     id: "keepalived",
     name: "Keepalived",
     description: () => cockpit.gettext("High availability"),
+    isInstalled: manager => manager.is_installed(["keepalived"]),
 };

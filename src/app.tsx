@@ -16,6 +16,7 @@ import { Stack } from '@patternfly/react-core/dist/esm/layouts/Stack/index.js';
 import cockpit from 'cockpit';
 import { ListingTable } from 'cockpit-components-table';
 import { useInit } from 'hooks';
+import { getPackageManager } from 'packagemanager';
 
 import { services } from './services/index.js';
 
@@ -23,28 +24,35 @@ const _ = cockpit.gettext;
 
 export const Application = () => {
     const [results, setResults] = useState<Partial<Record<string, boolean | "unknown">>>({});
+    const [unavailable, setUnavailable] = useState(false);
 
-    useInit(() => {
-        services.forEach(async ({ id, isInstalled }) => {
-            if (!isInstalled)
-                return;
+    useInit(async () => {
+        let manager;
+        try {
+            manager = await getPackageManager();
+        } catch (error) {
+            console.warn("Package manager unavailable", error);
+            setUnavailable(true);
+            return;
+        }
 
+        // Each check opens a backend transaction or session. Run one at a time.
+        for (const service of services) {
+            let result: boolean | "unknown";
             try {
-                const installed = await isInstalled();
-                setResults(previous => ({ ...previous, [id]: installed }));
+                result = await service.isInstalled(manager);
             } catch (error) {
-                console.warn("Failed to check installation of", id, error);
-                setResults(previous => ({ ...previous, [id]: "unknown" }));
+                console.warn("Failed to check installation of", service.id, error);
+                result = "unknown";
             }
-        });
+            setResults(previous => ({ ...previous, [service.id]: result }));
+        }
     });
 
-    const rows = services.map(service => ({
-        ...service,
-        installed: service.isInstalled ? results[service.id] : service.sampleInstalled,
-    }));
-    const installed = rows.filter(service => service.installed === true);
-    const notInstalled = rows.filter(service => service.installed === false);
+    const loading = !unavailable && services.some(service => results[service.id] === undefined);
+    const installed = services.filter(service => results[service.id] === true);
+    const notInstalled = services.filter(service => results[service.id] === false);
+    const unknown = services.filter(service => results[service.id] === "unknown");
     const serviceColumns = [{ title: _("Service"), header: true }, _("Description")];
 
     return (
@@ -53,40 +61,51 @@ export const Application = () => {
                 <Stack hasGutter>
                     <Card>
                         <CardTitle>{ _("Service Settings") }</CardTitle>
-                        {rows.filter(service => service.installed === undefined).map(({ id, name }) => (
-                            <CardBody key={id} role="status">
-                                <Spinner isInline aria-hidden="true" /> {cockpit.format(_("Checking whether $0 is installed"), name)}
+                        {loading && (
+                            <CardBody role="status">
+                                <Spinner isInline aria-hidden="true" /> {_("Checking installed services")}
                             </CardBody>
-                        ))}
-                        {rows.filter(service => service.installed === "unknown").map(({ id, name }) => (
-                            <CardBody key={id}>
-                                <Alert isInline variant="warning" title={cockpit.format(_("Installation status of $0 is unknown"), name)} />
-                            </CardBody>
-                        ))}
-                        <ListingTable
-                            aria-label={_("Installed services")}
-                            columns={[...serviceColumns, _("Service Status"), _("Notifications"),
-                                { title: "", props: { "aria-label": _("Actions") } }]}
-                            rows={installed.map(({ id, name, description }) => ({
-                                props: { key: id },
-                                columns: [name, description(), "—", "—", {
-                                    title: <Button variant="link" isDisabled>{ _("Edit") }</Button>,
-                                    props: { isActionCell: true },
-                                }],
-                            }))}
-                        />
-                        <CardBody>
-                            <ExpandableSection toggleText={cockpit.format(_("Not installed ($0)"), notInstalled.length)}>
-                                <ListingTable
-                                    aria-label={_("Not installed")}
-                                    columns={serviceColumns}
-                                    rows={notInstalled.map(({ id, name, description }) => ({
-                                        props: { key: id },
-                                        columns: [name, description()],
-                                    }))}
+                        )}
+                        {(unavailable || unknown.length > 0) && (
+                            <CardBody>
+                                <Alert
+                                    isInline
+                                    variant="warning"
+                                    title={unavailable
+                                        ? _("Cannot check installed services because the package manager is unavailable")
+                                        : cockpit.format(_("Installation status unknown for $0"), unknown.map(service => service.name).join(", "))}
                                 />
-                            </ExpandableSection>
-                        </CardBody>
+                            </CardBody>
+                        )}
+                        {(installed.length > 0 || (!loading && notInstalled.length > 0)) && (
+                            <ListingTable
+                                aria-label={_("Installed services")}
+                                emptyCaption={_("No installed services found")}
+                                columns={[...serviceColumns, _("Service Status"), _("Notifications"),
+                                    { title: "", props: { "aria-label": _("Actions") } }]}
+                                rows={installed.map(({ id, name, description }) => ({
+                                    props: { key: id },
+                                    columns: [name, description(), "—", "—", {
+                                        title: <Button variant="link" isDisabled>{ _("Edit") }</Button>,
+                                        props: { isActionCell: true },
+                                    }],
+                                }))}
+                            />
+                        )}
+                        {notInstalled.length > 0 && (
+                            <CardBody>
+                                <ExpandableSection toggleText={cockpit.format(_("Not installed ($0)"), notInstalled.length)}>
+                                    <ListingTable
+                                        aria-label={_("Not installed")}
+                                        columns={serviceColumns}
+                                        rows={notInstalled.map(({ id, name, description }) => ({
+                                            props: { key: id },
+                                            columns: [name, description()],
+                                        }))}
+                                    />
+                                </ExpandableSection>
+                            </CardBody>
+                        )}
                     </Card>
                     <Card>
                         <CardTitle>{ _("Notification Settings") }</CardTitle>

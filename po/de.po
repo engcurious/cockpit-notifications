@@ -174,7 +174,7 @@ msgstr "Deaktiviert"
 msgid "Partial"
 msgstr "Teilweise"
 
-#: src/service-status.tsx:72 src/notification-status.tsx:28 src/services/auditd/settings.tsx:20 src/services/auditd/settings.tsx:66 src/services/auditd/settings.tsx:80 src/services/auditd/settings.tsx:97
+#: src/service-status.tsx:72 src/notification-status.tsx:28 src/services/auditd/settings.tsx:20 src/services/auditd/settings.tsx:98 src/services/auditd/settings.tsx:112 src/services/auditd/settings.tsx:136
 msgid "Unknown"
 msgstr "Unbekannt"
 
@@ -182,98 +182,130 @@ msgstr "Unbekannt"
 msgid "$0 MiB"
 msgstr "$0 MiB"
 
-#: src/services/auditd/settings.tsx:29
+#: src/services/auditd/settings.tsx:32
 msgid "Loading notification settings"
 msgstr "Benachrichtigungseinstellungen werden geladen"
 
-#: src/services/auditd/settings.tsx:32
+#: src/services/auditd/settings.tsx:37
 msgid "The auditd configuration file was not found."
 msgstr "Die Konfigurationsdatei von auditd wurde nicht gefunden."
 
-#: src/services/auditd/settings.tsx:33
+#: src/services/auditd/settings.tsx:38
 msgid "You do not have permission to read the auditd configuration."
 msgstr "Sie haben keine Berechtigung, die Konfiguration von auditd zu lesen."
 
-#: src/services/auditd/settings.tsx:34
+#: src/services/auditd/settings.tsx:39
 msgid "Could not read the auditd configuration."
 msgstr "Die Konfiguration von auditd konnte nicht gelesen werden."
 
-#: src/services/auditd/settings.tsx:36
+#: src/services/auditd/settings.tsx:41 src/services/auditd/settings.tsx:45
 msgid "Warning"
 msgstr "Warnung"
 
-#: src/services/auditd/settings.tsx:40
+#: src/services/auditd/settings.tsx:45
+msgid "Configuration changed"
+msgstr "Konfiguration geändert"
+
+#: src/services/auditd/settings.tsx:46
+msgid "Reload configuration"
+msgstr "Konfiguration neu laden"
+
+#: src/services/auditd/settings.tsx:48
+msgid "The auditd configuration has changed externally. Reload the configuration to discard your unsaved changes."
+msgstr "Die auditd-Konfiguration wurde extern geändert. Laden Sie die Konfiguration neu, um Ihre ungespeicherten Änderungen zu verwerfen."
+
+#: src/services/auditd/settings.tsx:64
+msgid "Enter an email address or local alias."
+msgstr "Geben Sie eine E-Mail-Adresse oder einen lokalen Alias ein."
+
+#: src/services/auditd/settings.tsx:66
+msgid "Use at most $0 characters for this recipient."
+msgstr "Verwenden Sie für diesen Empfänger höchstens $0 Zeichen."
+
+#: src/services/auditd/settings.tsx:68
+msgid "Enter a valid email address or local alias."
+msgstr "Geben Sie eine gültige E-Mail-Adresse oder einen gültigen lokalen Alias ein."
+
+#: src/services/auditd/settings.tsx:71
 msgid "Ignore"
 msgstr "Ignorieren"
 
-#: src/services/auditd/settings.tsx:41
+#: src/services/auditd/settings.tsx:72
 msgid "Write to syslog"
 msgstr "In Syslog schreiben"
 
-#: src/services/auditd/settings.tsx:42
+#: src/services/auditd/settings.tsx:73
 msgid "Rotate logs"
 msgstr "Protokolle rotieren"
 
-#: src/services/auditd/settings.tsx:43
+#: src/services/auditd/settings.tsx:74
 msgid "Send email"
 msgstr "E-Mail senden"
 
-#: src/services/auditd/settings.tsx:44
+#: src/services/auditd/settings.tsx:75
 msgid "Execute script"
 msgstr "Skript ausführen"
 
-#: src/services/auditd/settings.tsx:45
+#: src/services/auditd/settings.tsx:76
 msgid "Suspend logging"
 msgstr "Protokollierung aussetzen"
 
-#: src/services/auditd/settings.tsx:46
+#: src/services/auditd/settings.tsx:77
 msgid "Single-user mode"
 msgstr "Einzelbenutzermodus"
 
-#: src/services/auditd/settings.tsx:47
+#: src/services/auditd/settings.tsx:78
 msgid "Halt system"
 msgstr "System anhalten"
 
-#: src/services/auditd/settings.tsx:55 src/services/auditd/settings.tsx:60
+#: src/services/auditd/settings.tsx:86 src/services/auditd/settings.tsx:91
 msgid "Email notifications"
 msgstr "E-Mail-Benachrichtigungen"
 
-#: src/services/auditd/settings.tsx:55
+#: src/services/auditd/settings.tsx:86
 msgid "Low disk space action"
 msgstr "Aktion bei wenig Speicherplatz"
 
-#: src/services/auditd/settings.tsx:72
+#: src/services/auditd/settings.tsx:104
 msgid "This switch applies only to the low disk space threshold."
 msgstr "Dieser Schalter gilt nur für den Schwellenwert für wenig Speicherplatz."
 
-#: src/services/auditd/settings.tsx:73
+#: src/services/auditd/settings.tsx:105
 msgid "The low disk space action is controlled by auditd."
 msgstr "Die Aktion bei wenig Speicherplatz wird von auditd gesteuert."
 
-#: src/services/auditd/settings.tsx:78
+#: src/services/auditd/settings.tsx:110
 msgid "Email recipient"
 msgstr "E-Mail-Empfänger"
 
-#: src/services/auditd/settings.tsx:86
+#: src/services/auditd/settings.tsx:120
+msgid "Error"
+msgstr "Fehler"
+
+#: src/services/auditd/settings.tsx:121
 msgid "Email address or local alias for audit alerts."
 msgstr "E-Mail-Adresse oder lokaler Alias für Audit-Warnungen."
 
-#: src/services/auditd/settings.tsx:90
+#: src/services/auditd/settings.tsx:124
+msgid "This recipient is also used for emergency disk space notifications."
+msgstr "Dieser Empfänger erhält auch Notfallbenachrichtigungen bei knappem Speicherplatz."
+
+#: src/services/auditd/settings.tsx:129
 msgid "Low disk space threshold"
 msgstr "Schwellenwert für wenig Speicherplatz"
 
-#: src/services/auditd/settings.tsx:93
+#: src/services/auditd/settings.tsx:132
 msgid "Emergency threshold"
 msgstr "Notfallschwellenwert"
 
-#: src/services/auditd/settings.tsx:96
+#: src/services/auditd/settings.tsx:135
 msgid "Emergency action"
 msgstr "Notfallaktion"
 
-#: src/services/auditd/settings.tsx:110
+#: src/services/auditd/settings.tsx:149
 msgid "Save changes"
 msgstr "Änderungen speichern"
 
-#: src/services/auditd/settings.tsx:113
+#: src/services/auditd/settings.tsx:152
 msgid "Cancel"
 msgstr "Abbrechen"

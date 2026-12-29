@@ -22,7 +22,7 @@ msgstr "Cockpit Benachrichtigungen"
 msgid "Service Settings"
 msgstr "Diensteinstellungen"
 
-#: src/app.tsx:141 src/service-page.tsx:31
+#: src/app.tsx:141 src/service-page.tsx:32
 msgid "Notification Settings"
 msgstr "Benachrichtigungseinstellungen"
 
@@ -34,7 +34,7 @@ msgstr "Systembenachrichtigungen für Cockpit"
 msgid "Cockpit Notifications is in early development. The page has sections for service settings and notification settings."
 msgstr "Cockpit Benachrichtigungen befindet sich in einer frühen Entwicklungsphase. Die Seite enthält Bereiche für Diensteinstellungen und Benachrichtigungseinstellungen."
 
-#: src/manifest.json:0 src/app.tsx:101 src/service-page.tsx:23
+#: src/manifest.json:0 src/app.tsx:101 src/service-page.tsx:24
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
@@ -46,7 +46,7 @@ msgstr "Software-RAID-Überwachung"
 msgid "Disk health monitoring"
 msgstr "Überwachung des Festplattenzustands"
 
-#: src/services/auditd/index.ts:9
+#: src/services/auditd/index.ts:10
 msgid "Audit log monitoring"
 msgstr "Überwachung des Audit-Protokolls"
 
@@ -90,7 +90,7 @@ msgstr "Dienststatus"
 msgid "Actions"
 msgstr "Aktionen"
 
-#: src/service-page.tsx:22
+#: src/service-page.tsx:23
 msgid "Breadcrumb"
 msgstr "Brotkrumennavigation"
 
@@ -177,3 +177,55 @@ msgstr "Teilweise"
 #: src/service-status.tsx:72 src/notification-status.tsx:28
 msgid "Unknown"
 msgstr "Unbekannt"
+
+#: src/services/auditd/settings.tsx:23
+msgid "Information"
+msgstr "Hinweis"
+
+#: src/services/auditd/settings.tsx:24
+msgid "This preview uses example values. Changes cannot be saved."
+msgstr "Diese Vorschau verwendet Beispielwerte. Änderungen können nicht gespeichert werden."
+
+#: src/services/auditd/settings.tsx:26 src/services/auditd/settings.tsx:28
+msgid "Email notifications"
+msgstr "E-Mail-Benachrichtigungen"
+
+#: src/services/auditd/settings.tsx:34
+msgid "Send an email when the audit log partition runs low on disk space."
+msgstr "Eine E-Mail senden, wenn der Speicherplatz auf der Partition für das Audit-Protokoll knapp wird."
+
+#: src/services/auditd/settings.tsx:38
+msgid "Email recipient"
+msgstr "E-Mail-Empfänger"
+
+#: src/services/auditd/settings.tsx:46
+msgid "Email address or local alias for audit alerts."
+msgstr "E-Mail-Adresse oder lokaler Alias für Audit-Warnungen."
+
+#: src/services/auditd/settings.tsx:50
+msgid "Low disk space threshold"
+msgstr "Schwellenwert für wenig Speicherplatz"
+
+#: src/services/auditd/settings.tsx:51 src/services/auditd/settings.tsx:54
+msgid "$0 MiB"
+msgstr "$0 MiB"
+
+#: src/services/auditd/settings.tsx:53
+msgid "Emergency threshold"
+msgstr "Notfallschwellenwert"
+
+#: src/services/auditd/settings.tsx:56
+msgid "Emergency action"
+msgstr "Notfallaktion"
+
+#: src/services/auditd/settings.tsx:57
+msgid "Suspend logging"
+msgstr "Protokollierung aussetzen"
+
+#: src/services/auditd/settings.tsx:62
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+#: src/services/auditd/settings.tsx:65
+msgid "Cancel"
+msgstr "Abbrechen"

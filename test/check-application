@@ -82,6 +82,28 @@ class TestApplication(testlib.MachineCase):
                 b.wait_text("nav a", "Notifications")
                 service_id = name.lower().replace(" ", "-")
                 self.assertEqual(b.eval_js("location.hash"), f"#/services/{service_id}")
+                if name == "auditd":
+                    b.wait_in_text("form .pf-v6-c-alert", "Changes cannot be saved")
+                    b.wait_count("form [role=switch]", 1)
+                    b.wait_not_present(f"form {toggle}")
+                    b.wait_count("#auditd-email-notifications:not(:checked)", 1)
+                    b.click("label.pf-v6-c-switch[for=auditd-email-notifications]")
+                    b.wait_count("#auditd-email-notifications:checked", 1)
+                    b.wait_val("#auditd-action-mail-acct", "root")
+                    b.set_val("#auditd-action-mail-acct", "alerts")
+                    b.wait_val("#auditd-action-mail-acct", "alerts")
+                    b.wait_not_present("form select, form input[type=number]")
+                    b.wait_text("output#auditd-space-left", "75 MiB")
+                    b.wait_text("output#auditd-admin-space-left", "50 MiB")
+                    b.wait_text("output#auditd-admin-space-left-action", "Suspend logging")
+                    b.wait_text("form button:disabled", "Save changes")
+                    b.click("form .pf-v6-c-action-list button:enabled")
+                    b.wait_visible(installed)
+                    b.click(edit)
+                    b.wait_val("#auditd-action-mail-acct", "root")
+                    b.wait_count("#auditd-email-notifications:not(:checked)", 1)
+                else:
+                    b.wait_not_present("form")
                 b.click("nav a")
                 b.wait_visible(installed)
                 b.wait_not_present("h1")
@@ -158,6 +180,12 @@ class TestApplication(testlib.MachineCase):
         for name, description in [("mdadm", "Software-RAID-Überwachung"), ("DNF Automatic", "Automatische Updates")]:
             label = "Installierte Dienste" if expected[name] else "Nicht installiert"
             b.wait_in_text(f'table[aria-label="{label}"]', description)
+
+        if expected["auditd"]:
+            b.go("#/services/auditd")
+            b.wait_text("form button:disabled", "Änderungen speichern")
+            b.wait_attr("#auditd-email-notifications", "aria-label", "E-Mail-Benachrichtigungen")
+            b.wait_text("#auditd-admin-space-left-action", "Protokollierung aussetzen")
 
 
 if __name__ == '__main__':

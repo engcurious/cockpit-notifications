@@ -2,6 +2,7 @@
 
 import cockpit from 'cockpit';
 import type { Service } from '../types.js';
+import { AuditdSettings } from './settings.js';
 
 export const auditd: Service = {
     id: "auditd",
@@ -9,4 +10,5 @@ export const auditd: Service = {
     description: () => cockpit.gettext("Audit log monitoring"),
     isInstalled: manager => manager.is_installed(["audit"]),
     units: ["auditd.service"],
+    settings: AuditdSettings,
 };

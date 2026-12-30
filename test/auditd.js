@@ -20,6 +20,17 @@ const modules = {
 runInNewContext(code, { exports: configuration, require: id => modules[id], TextEncoder });
 const { parseConfiguration, validateRecipient, prepareConfiguration, saveConfiguration } = configuration;
 
+const reload = {};
+const reloadSource = readFileSync(new URL('../src/services/auditd/reload.ts', import.meta.url), 'utf8');
+const reloadCode = ts.transpile(reloadSource, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 });
+runInNewContext(reloadCode, {
+    exports: reload,
+    require: id => id === "./configuration.js" ? configuration : modules[id],
+    // Skip the settle delay and fire the search deadline on the next turn.
+    setTimeout: callback => setTimeout(callback, 0),
+    clearTimeout,
+});
+
 QUnit.test("auditd directives and operational actions", assert => {
     const config = parseConfiguration(
         "  # space_left_action = EMAIL\n\n  SPACE_LEFT_ACTION  =  SysLog   \n" +
@@ -222,14 +233,109 @@ QUnit.test("verify saved bytes, ownership, mode, context and new tag", async ass
     }
 });
 
-QUnit.test("settings retain failed edits and accept the save's own watcher event", async assert => {
-    // Exercise the form callbacks with in-memory state and a simulated watcher.
+const success = "type=DAEMON_CONFIG msg=audit(1798591529.412:42): op=reconfigure state=changed auid=1001 pid=812 subj=system_u:system_r:auditctl_t:s0 res=success";
+const rejection = "type=DAEMON_CONFIG msg=audit(1798591529.391:21): op=reconfigure state=no-change auid=1001 uid=0 ses=2 pid=810 res=failed";
+
+function mockReload(assert, records = success) {
     const disk = mockFile(assert);
+    const inspect = cockpit.spawn;
+    disk.reloads = 0;
+    disk.searches = 0;
+    disk.login = "1001";
+    disk.start = "1798591529363\n";
+    cockpit.spawn = (args, options) => {
+        if (args[0] === "/usr/bin/python3")
+            return inspect(args, options);
+        assert.strictEqual(options.superuser, "require");
+        if (args[0] === "cat") {
+            assert.deepEqual(args, ["cat", "/proc/self/loginuid"]);
+            return Promise.resolve(disk.login);
+        }
+        if (args[0] === "date") {
+            assert.deepEqual(args, ["date", "+%s%3N"]);
+            disk.beforeReload?.();
+            return Promise.resolve(disk.start);
+        }
+        if (args[0] === "service") {
+            assert.deepEqual(args, ["service", "auditd", "reload"]);
+            assert.strictEqual(options.err, "message");
+            disk.reloads++;
+            return disk.failReload ? Promise.reject(new Error()) : Promise.resolve("");
+        }
+        assert.deepEqual(args, ["ausearch", "--input-logs", "-m", "DAEMON_CONFIG", "--start", "recent", "--raw"]);
+        disk.searches++;
+        disk.onSearch?.();
+        if (disk.timeout) {
+            let close;
+            const search = new Promise((resolve, reject) => { close = reject });
+            return Object.assign(search, { close });
+        }
+        return records === null ? Promise.reject(new Error()) : Promise.resolve(records);
+    };
+    return disk;
+}
+
+QUnit.test("reload requires a single fresh reconfiguration from the privileged login", async assert => {
+    const historical = success.replace(".412", ".362");
+    for (const [records, expected] of [
+        [historical + "\n" + success + '\x1dAUID="admin"\n', "applied"],
+        [historical + "\n" + rejection, "rejected"],
+        [historical, "unconfirmed"],
+        [success.replace(".412", ".363"), "unconfirmed"],
+        [success.replace("1798591529", "1798591534"), "unconfirmed"],
+        [success + "\n" + rejection, "unconfirmed"],
+        [success + "\n" + success, "unconfirmed"],
+        [success.replace("auid=1001", "auid=1002"), "unconfirmed"],
+        [success.replace("pid=812", "pid=-1"), "unconfirmed"],
+        [success.replace("res=success", "res=failed"), "unconfirmed"],
+        [success.replace("op=reconfigure", "op=other"), "unconfirmed"],
+        [success.replace("DAEMON_CONFIG", "DAEMON_START"), "unconfirmed"],
+        ["node=remote " + success, "unconfirmed"],
+        ["", "unconfirmed"],
+        [null, "unconfirmed"],
+    ]) {
+        const disk = mockReload(assert, records);
+        assert.strictEqual(await reload.reloadAuditd({ state: "running" }, "old", () => true), expected, String(records));
+        assert.strictEqual(disk.reloads, 1);
+        assert.strictEqual(disk.searches, 1);
+    }
+});
+
+QUnit.test("reload checks service state, saved tag, watcher and command result", async assert => {
+    for (const scenario of ["stopped", "unknown", "stopping", "changed", "watcher", "failure", "timeout", "no clock", "no login"]) {
+        const disk = mockReload(assert);
+        const daemon = { state: ["stopped", "unknown"].includes(scenario) ? scenario : "running" };
+        disk.beforeReload = () => {
+            if (scenario === "changed")
+                disk.info.tag = "external";
+            if (scenario === "stopping")
+                daemon.state = "stopping";
+        };
+        disk.failReload = scenario === "failure";
+        disk.timeout = scenario === "timeout";
+        if (scenario === "no clock")
+            disk.start = "";
+        if (scenario === "no login")
+            disk.login = "4294967295";
+        const outcome = await reload.reloadAuditd(daemon, "old", () => scenario !== "watcher");
+        assert.strictEqual(outcome, scenario === "stopped" ? "stopped" : disk.failReload ? "failed" : "unconfirmed", scenario);
+        assert.strictEqual(disk.reloads, ["timeout", "failure", "no clock", "no login"].includes(scenario) ? 1 : 0, scenario);
+        assert.strictEqual(disk.searches, disk.timeout ? 1 : 0, scenario);
+    }
+});
+
+function mockSettings(assert, records, serviceState = "running") {
+    // Exercise the form callbacks with in-memory state and a simulated watcher.
+    const disk = mockReload(assert, records);
     const settings = {};
     const state = [];
     let index, notify, fields, save, alert;
     const react = {
-        useRef: () => ({}),
+        useRef(initial) {
+            const i = index++;
+            state[i] ??= { current: initial };
+            return state[i];
+        },
         useEffect: effect => effect(),
         useState(initial) {
             const i = index++;
@@ -248,6 +354,8 @@ QUnit.test("settings retain failed edits and accept the save's own watcher event
         ...modules,
         react: { ...react, __esModule: true, default: react },
         hooks: { useEvent() {} },
+        service: { proxy: () => ({ state: serviceState }) },
+        "./reload.js": reload,
         "./configuration.js": { ...configuration, watchConfiguration: update => { notify = update } },
     };
     const source = readFileSync(new URL('../src/services/auditd/settings.tsx', import.meta.url), 'utf8');
@@ -257,40 +365,94 @@ QUnit.test("settings retain failed edits and accept the save's own watcher event
         index = 0;
         alert = undefined;
         settings.AuditdSettings();
+        return { fields, save, alert };
     }
     render();
     notify(parseConfiguration(sample, "old"));
-    render();
-    assert.true(save.isDisabled);
-    fields.edit("email", "admin");
-    render();
-    assert.false(save.isDisabled);
+    return { disk, render, update: value => notify(value) };
+}
+
+QUnit.test("settings retain failed edits and accept the save's own watcher event", async assert => {
+    const { disk, render, update } = mockSettings(assert);
+    let form = render();
+    assert.true(form.save.isDisabled);
+    form.fields.edit("email", "admin");
+    form = render();
+    assert.false(form.save.isDisabled);
     disk.problem = "internal-error";
-    await Promise.all([save.onClick(), save.onClick()]);
+    await Promise.all([form.save.onClick(), form.save.onClick()]);
     assert.strictEqual(disk.writes, 1, "duplicate submission blocked");
-    render();
-    assert.strictEqual(fields.draft.recipient, "admin");
-    assert.strictEqual(fields.draft.original.tag, "old");
-    assert.strictEqual(alert.variant, "warning");
+    assert.strictEqual(disk.reloads, 0);
+    form = render();
+    assert.strictEqual(form.fields.draft.recipient, "admin");
+    assert.strictEqual(form.fields.draft.original.tag, "old");
+    assert.strictEqual(form.alert.variant, "warning");
 
     disk.problem = undefined;
     disk.afterWrite = () => {
-        notify(parseConfiguration(new TextDecoder().decode(disk.bytes), disk.info.tag));
-        render();
-        assert.true(save.isLoading);
-        assert.true(save.isDisabled);
-        assert.notOk(alert);
+        update(parseConfiguration(new TextDecoder().decode(disk.bytes), disk.info.tag));
+        form = render();
+        assert.true(form.save.isLoading);
+        assert.true(form.save.isDisabled);
+        assert.notOk(form.alert);
     };
-    await save.onClick();
-    render();
-    assert.strictEqual(fields.draft, undefined);
-    assert.strictEqual(fields.config.tag, "new");
-    assert.strictEqual(fields.config.recipient, "admin");
-    assert.true(save.isDisabled);
-    assert.strictEqual(alert.title, "Configuration saved. Reload auditd to apply the changes.");
-    fields.edit("syslog", "admin");
-    notify(parseConfiguration(sample, "external"));
-    render();
-    assert.true(save.isDisabled);
-    assert.strictEqual(alert.title, "Configuration changed");
+    disk.onSearch = () => {
+        form = render();
+        assert.true(form.save.isLoading);
+        assert.true(form.save.isDisabled);
+    };
+    await Promise.all([form.save.onClick(), form.save.onClick()]);
+    assert.strictEqual(disk.reloads, 1);
+    form = render();
+    assert.strictEqual(form.fields.draft, undefined);
+    assert.strictEqual(form.fields.config.tag, "new");
+    assert.strictEqual(form.fields.config.recipient, "admin");
+    assert.true(form.save.isDisabled);
+    assert.strictEqual(form.alert.title, "Configuration saved and applied.");
+    form.fields.edit("syslog", "admin");
+    update(parseConfiguration(sample, "external"));
+    form = render();
+    assert.true(form.save.isDisabled);
+    assert.strictEqual(form.alert.title, "Configuration changed");
+});
+
+QUnit.test("settings skip reload after a conflict, verification failure or external edit", async assert => {
+    for (const scenario of ["unchanged", "conflict", "metadata", "content", "external"]) {
+        const { disk, render, update } = mockSettings(assert);
+        if (scenario !== "unchanged")
+            render().fields.edit("email", "admin");
+        if (scenario === "conflict")
+            disk.problem = "change-conflict";
+        if (scenario === "metadata")
+            disk.afterWrite = () => { disk.info.mode = 0o600 };
+        if (scenario === "content")
+            disk.afterWrite = () => { disk.bytes[0] = 0 };
+        if (scenario === "external")
+            disk.beforeReload = () => update(parseConfiguration(sample, "external"));
+        await render().save.onClick();
+        assert.strictEqual(disk.reloads, 0, scenario);
+        assert.true(render().save.isDisabled);
+        if (scenario !== "unchanged")
+            assert.strictEqual(render().alert.variant, "warning");
+    }
+});
+
+QUnit.test("settings distinguish saved configuration from reload outcomes", async assert => {
+    for (const [scenario, message] of [
+        ["stopped", "Configuration saved. Changes will take effect when auditd starts."],
+        ["failed", "Configuration saved, but auditd could not be reloaded."],
+        ["rejected", "Configuration saved, but auditd rejected the configuration."],
+        ["unknown", "Configuration saved. The auditd reload could not be confirmed."],
+    ]) {
+        const { disk, render } = mockSettings(assert, scenario === "rejected" ? rejection : "", scenario === "stopped" ? "stopped" : "running");
+        disk.failReload = scenario === "failed";
+        render().fields.edit("email", "admin");
+        await render().save.onClick();
+        const { fields, alert, save } = render();
+        assert.strictEqual(alert.title, message);
+        assert.strictEqual(fields.config.tag, "new");
+        assert.strictEqual(fields.draft, undefined);
+        assert.true(save.isDisabled);
+        assert.strictEqual(disk.reloads, scenario === "stopped" ? 0 : 1);
+    }
 });

@@ -5,7 +5,7 @@ import { fsinfo } from 'cockpit/fsinfo';
 import { superuser } from 'superuser';
 import type { NotificationState } from '../types.js';
 
-const path = "/etc/audit/auditd.conf";
+export const path = "/etc/audit/auditd.conf";
 // auditd 4.2.2 reserves two bytes in its 512-byte buffer for LF and NUL.
 const maxLineBytes = 510;
 const encoder = new TextEncoder();

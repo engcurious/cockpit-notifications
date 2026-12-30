@@ -12,13 +12,17 @@ import { TextInput } from '@patternfly/react-core/dist/esm/components/TextInput/
 
 import cockpit from 'cockpit';
 import { useEvent } from 'hooks';
+import * as service from 'service';
 import { superuser } from 'superuser';
 import {
     type Configuration, type ConfigurationResult, type Draft, type SaveError,
     prepareConfiguration, saveConfiguration, validateRecipient, validTag, watchConfiguration
 } from './configuration.js';
+import { type ReloadResult, reloadAuditd } from './reload.js';
 
 const _ = cockpit.gettext;
+// Cockpit's service proxies live for the lifetime of the page.
+let daemon: ReturnType<typeof service.proxy>;
 
 function formatThreshold(value: string | undefined) {
     if (!value)
@@ -115,14 +119,19 @@ const AuditdFields = ({ config, draft, edit, saving }: {
 };
 
 export const AuditdSettings = () => {
+    daemon ??= service.proxy("auditd.service");
     useEvent(superuser, "changed");
     const [latest, setLatest] = useState<ConfigurationResult>();
+    const watchedTag = useRef<string | null>(null);
     const [draft, setDraft] = useState<Draft>();
-    const [result, setResult] = useState<SaveError | "saving" | { saved: string }>();
+    const [result, setResult] = useState<SaveError | "saving" | { saved: string, reload: ReloadResult }>();
     const pending = useRef(false);
     const [reload, setReload] = useState(0);
     const allowed = superuser.allowed;
-    useEffect(() => watchConfiguration(setLatest), [reload, allowed]);
+    useEffect(() => watchConfiguration(value => {
+        watchedTag.current = typeof value === "object" ? value.tag : null;
+        setLatest(value);
+    }), [reload, allowed]);
 
     const saving = result === "saving";
     const config = draft?.original ?? latest;
@@ -145,15 +154,18 @@ export const AuditdSettings = () => {
         pending.current = true;
         setResult("saving");
         const response = await saveConfiguration(draft);
-        pending.current = false;
         if (typeof response === "string") {
             setResult(response);
         } else {
             // The watcher may have already delivered our write, or a newer external change.
+            if (watchedTag.current === draft.original.tag)
+                watchedTag.current = response.tag;
+            const outcome = await reloadAuditd(daemon, response.tag, () => watchedTag.current === response.tag);
             setLatest(current => typeof current === "object" && current.tag === draft.original.tag ? response : current);
             setDraft(undefined);
-            setResult({ saved: response.tag });
+            setResult({ saved: response.tag, reload: outcome });
         }
+        pending.current = false;
     };
 
     const reloadConfiguration = () => {
@@ -179,11 +191,21 @@ export const AuditdSettings = () => {
                     : _("The auditd configuration has changed externally. Reload the configuration to discard your unsaved changes.")}
             </Alert>
         );
-    } else if (typeof result === "object" && typeof latest === "object" && result.saved === latest.tag) {
+    } else if (typeof result === "object" && typeof latest === "object" && (result.saved === latest.tag || result.reload === "unconfirmed")) {
+        const messages = {
+            applied: _("Configuration saved and applied."),
+            stopped: _("Configuration saved. Changes will take effect when auditd starts."),
+            failed: _("Configuration saved, but auditd could not be reloaded."),
+            rejected: _("Configuration saved, but auditd rejected the configuration."),
+            unconfirmed: _("Configuration saved. The auditd reload could not be confirmed."),
+        };
+        const applied = result.reload === "applied";
+        const stopped = result.reload === "stopped";
         alert = (
             <Alert
-                isInline isLiveRegion variant="info" variantLabel={_("Information")}
-                title={_("Configuration saved. Reload auditd to apply the changes.")}
+                isInline isLiveRegion variant={applied ? "success" : stopped ? "info" : "warning"}
+                variantLabel={applied ? _("Success") : stopped ? _("Information") : _("Warning")}
+                title={messages[result.reload]}
             />
         );
     } else if (!saving) {
